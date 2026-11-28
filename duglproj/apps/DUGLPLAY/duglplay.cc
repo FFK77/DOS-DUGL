@@ -102,6 +102,14 @@
     - F12 Keyboard button now switch Aspect Ratio to next one one the List.
     - Fix Not working VSync on GUI Mode.
     - Severals other fixes and speed improvement.
+    28 November 2026: 1.0 alpha 7
+    - Add support of VESA 1.2 Bios Banked mode
+    - Add [VideoForceBanked] section to config file to force VESA banked mode
+    - Add display of video information in About Dialog
+    - Fix regression if sound device not available
+    - Hide Audio volume widget if sound device not available
+    - Warn when file contain audio stream but not audio device available
+...
 */
 
 #include <stdio.h>
@@ -214,10 +222,12 @@ bool VidOpen=false,
     VidOpenHasAudio = false,
     AudioEnabled = false,
     SoundEnabled = true,
+    WarnIfNoSoundDevice = false,
     PlayLooping = false,
     UseOldFFMPEGResampler = true,
     DisplaySoundCurve = true,
-    HighQVideoDecoder = false;
+    HighQVideoDecoder = false,
+    VideoForceBanked = false;
 int ProgressTimeMode = 2;
 float VideoFps = 0.0f;
 float VideoTime = 0.0f;
@@ -378,7 +388,7 @@ char SynchBuff[SIZE_SYNCH_BUFF];
 // Windows Handler
 WinHandler *WH;
 // Main window -------------------------------
-String sMainWinName("DUGL Player 1.0 alpha6");
+String sMainWinName("DUGL Player 1.0 alpha7");
 MainWin *MWDPlayer;
 GraphBox *GphBVideo;
 Menu *MWMn;
@@ -547,10 +557,17 @@ int main (int argc, char ** argv) {
     MouseSupported = (InstallMouse()!=0);
 
     // sound
-    InitSound(Audio16Bits, AudioStereo, AudioSamplingSpeed);
+    if (!InitSound(Audio16Bits, AudioStereo, AudioSamplingSpeed)) {
+        AudioEnabled = false;
+        SoundEnabled = false;
+        printf("audio sound driver failed!\n");
+    }
 
     // save starting dir
     getcwd(startdir, PATH_MAX - 1);
+    // force VESA Banked mode if enabled
+    if (VideoForceBanked)
+        SetForceBankedVESA(true);
     // init video mode
     if (!InitVesaMode(screenX,screenY,16,1)) {
        if(screenX!=640 || screenY!=480) {
@@ -571,9 +588,6 @@ int main (int argc, char ** argv) {
     else
       EnableGUI = 1; // enable GUI if no param
 
-    DgSetCurSurf(&VSurf[0]);
-    Clear16(0); // clear by black
-
     // set font
     SetDFONT(&F1);
     // mouse
@@ -582,9 +596,9 @@ int main (int argc, char ** argv) {
        ConvSurf8ToSurf16Pal(MsPtr16,MsPtr,&palette);
        SetOrgSurf(MsPtr16,0,MsPtr16->ResV-1);
        // set mouse view
-       GetSurfView(&VSurf[0],&MsV);
+       GetSurfView(rendSurf16,&MsV);
        SetMouseView(&MsV);
-       SetMousePos(DefMsPosX*VSurf[0].ResH,DefMsPosY*VSurf[0].ResV);
+       SetMousePos(DefMsPosX*rendSurf16->ResH,DefMsPosY*rendSurf16->ResV);
     }
     else {
        DestroySurf(MsPtr16);
@@ -611,16 +625,21 @@ int main (int argc, char ** argv) {
     BtPlaySpeed->Click = OnBtPlaySpeedClick;
     BtPlayMode=new ImgButton(60+28,3+15,85+28,27+15,MWDPlayer,(!PlayLooping)?ImgPlayOnce:ImgLoop);
     BtPlayMode->Click= OnBtPlayModeClick;
-    LbTime=new Label(screenX-238,5+13,screenX-82,25+13,MWDPlayer,"",AJ_RIGHT);
-    LbTime->OnMsClick = OnMsClickSwitchProgressTimeMode;
     LbARatio=new Label(85+30,5+13,85+230,25+13,MWDPlayer,"",AJ_LEFT);
     LbARatio->OnMsClick = OnMsClickSwitchAspectRatio;
     UpdateAspectRatio();
-    WidgetAudioVolume = new GraphBox(screenX-81,19,screenX-38,41,MWDPlayer, WH->m_GraphCtxt->WinGris);
-    WidgetAudioVolume->GraphBoxDraw = GphBDrawVolume;
-    WidgetAudioVolume->OnMsDown = OnMsDownGphBVolume;
-    WidgetAudioVolume->OnMsDrag = OnMsDragGphBVolume;
-    WidgetAudioVolume->Redraw();
+    if (SoundEnabled) {
+        LbTime=new Label(screenX-238,5+13,screenX-82,25+13,MWDPlayer,"",AJ_RIGHT);
+        LbTime->OnMsClick = OnMsClickSwitchProgressTimeMode;
+        WidgetAudioVolume = new GraphBox(screenX-81,19,screenX-38,41,MWDPlayer, WH->m_GraphCtxt->WinGris);
+        WidgetAudioVolume->GraphBoxDraw = GphBDrawVolume;
+        WidgetAudioVolume->OnMsDown = OnMsDownGphBVolume;
+        WidgetAudioVolume->OnMsDrag = OnMsDragGphBVolume;
+        WidgetAudioVolume->Redraw();
+    } else {
+        LbTime=new Label(screenX-192,5+13,screenX-38,25+13,MWDPlayer,"",AJ_RIGHT);
+        LbTime->OnMsClick = OnMsClickSwitchProgressTimeMode;
+    }
     BtExit=new ImgButton(screenX-36,3+15,screenX-10,27+15,MWDPlayer,ImgExit);
     BtExit->Click=OnMenuExit; // set click handler
     HSldAdv=new HzSlider(2,screenX-8,0,MWDPlayer,0,1000);
@@ -628,8 +647,8 @@ int main (int argc, char ** argv) {
     // menu
     MWMn = new Menu(MWDPlayer,&TNM[0]); // menu
     // ---- About window
-    MWAbout= new MainWin(screenX/2-200,screenY/2-130,400,270,"About",WH);
-    GphBAbout= new GraphBox(5,30,390,240,MWAbout,WH->m_GraphCtxt->WinGris);
+    MWAbout= new MainWin(screenX/2-200,screenY/2-130,400,290,"About",WH);
+    GphBAbout= new GraphBox(5,30,390,260,MWAbout,WH->m_GraphCtxt->WinGris);
     GphBAbout->GraphBoxDraw=GphBDrawAbout; GphBAbout->Redraw();
     GphBAbout->ScanGraphBox=OnGphBScanAbout;
     BtOkAbout=new Button(115,3,275,25,MWAbout,"Ok",1,0);
@@ -858,8 +877,9 @@ int main (int argc, char ** argv) {
         // draw the GUI
         WH->DrawSurf(&CurSurf);
         // draw the mouse pointer
-        if(MouseSupported)
+        if(MouseSupported) {
            PutMaskSurf16(MsPtr16,MsX,MsY,0);
+        }
         // draw the GUI
         //DGWaitRetrace();
         SurfCopy(&VSurf[0], rendSurf16);
@@ -938,7 +958,7 @@ int main (int argc, char ** argv) {
 void DGWaitRetrace() {
   if (!SynchScreen) return;
   if (CurDgfxMode->VModeFlag|VMODE_VGA)
-     WaitRetrace(); // VGA wait retrace
+     DgWaitVSync(); // VGA wait retrace
   else
      ViewSurfWaitVR(0);
 }
@@ -1087,11 +1107,11 @@ void ComputeAspectRatioFrameView(DgView *view) {
 
 // Main window event
 void FBOpenVid(String *S,int TypeSel) {
-  String text;
+  char errmsg[128] = "";
   int res = 0;
   if ((res=OpenVid(S->StrPtr))!=0) {
-    sprintf(text.StrPtr,"Error loading video File %i\n",res);
-    MessageBox(WH,"Error!", text.StrPtr,"Ok",NULL,NULL,NULL,NULL,NULL);
+    sprintf(errmsg,"Error loading audio/video File %i\n",res);
+    MessageBox(WH,"Error!", errmsg,"Ok",NULL,NULL,NULL,NULL,NULL);
   }
   else {
     DefTypeOpen = TypeSel;
@@ -1371,36 +1391,36 @@ void OnGphBScanAbout(GraphBox *Me) {
 }
 
 void GphBDrawAbout(GraphBox *Me) {
-   char midText[256] = "";
+    char midText[256] = "";
 
-   ClearSurf16(RGB16(0,0,0));
-   ClearText();
-   SetTextCol(WH->m_GraphCtxt->WinBlanc);
-   if (!AboutDebugInfo) OutText16Mode("\n", AJ_MID);
-   FntCol=RGB16(0,255,0); // green
-   OutText16Mode("DUGL Player 1.0 Alpha6 - DOS Audio/Video Player\n", AJ_MID);
-   FntCol=RGB16(255,255,255); // white
-   OutText16Mode("(C) By FFK 14 June 2026\n\n", AJ_MID);
-   OutText16Mode("Developped using :\n", AJ_MID);
-   FntCol=RGB16(255,255,0); // yellow
-   OutText16ModeFormat(AJ_MID, midText, 255,"DUGL %s\n",DUGL_VERSION);
-   FntCol=RGB16(0,255,255); // white
-   OutText16Mode("https://github.com/FFK77/DOS-DUGL\n", AJ_MID);
-   FntCol=RGB16(255,255,0); // yellow
-   OutText16ModeFormat(AJ_MID, midText, 255, "FFMPEG %s\n", av_version_info());
-   FntCol=RGB16(255,255,255); // white
-   OutText16Mode("https://ffmpeg.org/\n", AJ_MID);
+    ClearSurf16(RGB16(0,0,0));
+    ClearText();
+    SetTextCol(WH->m_GraphCtxt->WinBlanc);
+    if (!AboutDebugInfo) OutText16Mode("\n", AJ_MID);
+    FntCol=RGB16(0,255,0); // green
+    OutText16Mode("DUGL Player 1.0 Alpha7 - DOS Audio/Video Player\n", AJ_MID);
+    FntCol=RGB16(255,255,255); // white
+    OutText16Mode("(C) By FFK 29 November 2026\n\n", AJ_MID);
+    OutText16Mode("Developped using :\n", AJ_MID);
+    FntCol=RGB16(255,255,0); // yellow
+    OutText16ModeFormat(AJ_MID, midText, 255,"DUGL %s\n",DUGL_VERSION);
+    FntCol=RGB16(0,255,255); // white
+    OutText16Mode("https://github.com/FFK77/DOS-DUGL\n", AJ_MID);
+    FntCol=RGB16(255,255,0); // yellow
+    OutText16ModeFormat(AJ_MID, midText, 255, "FFMPEG %s\n", av_version_info());
+    FntCol=RGB16(255,255,255); // white
+    OutText16Mode("https://ffmpeg.org/\n", AJ_MID);
 
-   FntCol=0xFFFF; // white
-   sprintf(midText,"VSynch(%s) Smoothing(%s) Interpolate UV(%s)\n",
+    FntCol=0xFFFF; // white
+    sprintf(midText,"VSynch(%s) Smoothing(%s) Interpolate UV(%s)\n",
         SynchScreen?"ON":"OFF",BlurDisplay?"ON":"OFF",
         InterpolateUV?"ON":"OFF" );
    //OutText16Mode("\n", AJ_MID);
-   OutText16Mode(midText, AJ_MID);
-   sprintf(midText,"Frame dropping(%s) Fit Screen(%s)\n",
-     DropFrames?"ON":"OFF", FitVideo?"ON":"OFF" );
-   OutText16Mode(midText, AJ_MID);
-   OutText16ModeFormat(AJ_MID, midText, 255, "Audio %s%s%s\n",
+    OutText16Mode(midText, AJ_MID);
+    sprintf(midText,"Frame dropping(%s) Fit Screen(%s)\n",
+        DropFrames?"ON":"OFF", FitVideo?"ON":"OFF" );
+    OutText16Mode(midText, AJ_MID);
+    OutText16ModeFormat(AJ_MID, midText, 255, "Audio %s%s%s\n",
         (AudioEnabled)?"ON":"OFF",
         (AudioEnabled)?": ":"",
         (AudioEnabled)?SndDrv->CardName:"");
@@ -1424,6 +1444,10 @@ void GphBDrawAbout(GraphBox *Me) {
             }
         }
     }
+    // Display Graphic/display info
+    OutText16ModeFormat(AJ_MID, midText, 255, "Graphic VESA %i.%i %iMb VRAM\n", VesaHiVers, VesaLoVers, SizeVMem >> 20);
+    OutText16ModeFormat(AJ_MID, midText, 255, "Display %ix%i %ibpp %s\n",
+                         CurDgfxMode->ResHz, CurDgfxMode->ResVt, CurDgfxMode->BitsPixel, (curVideoBanked) ? "BANKED":"LFB");
 
 }
 
@@ -1499,6 +1523,12 @@ void LoadConfig()
                         screenX = 640;
                         screenY = 480;
                       }
+                    }
+                    else if(strcmp(infoName,"VideoForceBanked") == 0  && ListInfoIndex->countStrings >= 1) {
+                      VideoForceBanked = StringToBool(ListInfoIndex->ListStrings[0]);
+                    }
+                    else if(strcmp(infoName,"WarnIfNoSoundDevice") == 0  && ListInfoIndex->countStrings >= 1) {
+                      WarnIfNoSoundDevice = StringToBool(ListInfoIndex->ListStrings[0]);
                     }
                     else if(strcmp(infoName,"KeyboardMap") == 0  && ListInfoIndex->countStrings >= 1) {
                       if (IsFileExist(ListInfoIndex->ListStrings[0])) {
@@ -1999,122 +2029,129 @@ int OpenVideoFFMPEG(char *FileName) {
 
 int OpenAudioFFMPEG(char *FileName) {
     audioStreamIndex = -1;
-    if (AudioEnabled) {
-        SndDrv->DeleteAllVoices();
 	// Open media file.
-        if (avformat_open_input(&pAudioFormatCtx, FileName, NULL, NULL) != 0) {
-            return 1;
-        }
-        // Get format info.
-        if (avformat_find_stream_info(pAudioFormatCtx, NULL) < 0) {
-            DestroyFFMPEG();
-            return 2;
-        }
-        if ((pktAudio = av_packet_alloc()) == NULL) {
-            avformat_close_input(&pAudioFormatCtx);
-            pAudioFormatCtx = NULL;
-            audioStreamIndex = -1;
-            return 4;
-        }
+    if (avformat_open_input(&pAudioFormatCtx, FileName, NULL, NULL) != 0) {
+        return 1;
+    }
+    // Get format info.
+    if (avformat_find_stream_info(pAudioFormatCtx, NULL) < 0) {
+        DestroyFFMPEG();
+        return 2;
+    }
+    if ((pktAudio = av_packet_alloc()) == NULL) {
+        avformat_close_input(&pAudioFormatCtx);
+        pAudioFormatCtx = NULL;
+        audioStreamIndex = -1;
+        return 4;
+    }
 
-        // handle optional audio stream
-        audioStreamIndex = av_find_best_stream(pAudioFormatCtx, AVMEDIA_TYPE_AUDIO, -1, -1, NULL, 0);
-        if (audioStreamIndex >= 0) {
-            av_dump_format(pAudioFormatCtx, audioStreamIndex, NULL, false);
+    // handle optional audio stream
+    audioStreamIndex = av_find_best_stream(pAudioFormatCtx, AVMEDIA_TYPE_AUDIO, -1, -1, NULL, 0);
+    if (audioStreamIndex >= 0) {
+        av_dump_format(pAudioFormatCtx, audioStreamIndex, NULL, false);
 
-            // Find the decoder for the video stream
-            pAudioCodec = avcodec_find_decoder(pAudioFormatCtx->streams[audioStreamIndex]->codecpar->codec_id);
-            if (pAudioCodec != NULL) {
-                /* dump input information to stderr */
-                av_dump_format(pAudioFormatCtx, 0, FileName, 0);
+        // Find the decoder for the video stream
+        pAudioCodec = avcodec_find_decoder(pAudioFormatCtx->streams[audioStreamIndex]->codecpar->codec_id);
+        if (pAudioCodec != NULL) {
+            /* dump input information to stderr */
+            av_dump_format(pAudioFormatCtx, 0, FileName, 0);
 
-                pAudioCodecCtx = avcodec_alloc_context3(pAudioCodec);
-                pCodecAudioParam = pAudioFormatCtx->streams[audioStreamIndex]->codecpar;
-                audio_stream = pAudioFormatCtx->streams[audioStreamIndex];
-                /* Copy codec parameters from input stream to output codec context */
-                if (avcodec_parameters_to_context(pAudioCodecCtx, audio_stream->codecpar) < 0) {
-                    audioStreamIndex = -1;
-                    audioFrameSamples = 444;
+            pAudioCodecCtx = avcodec_alloc_context3(pAudioCodec);
+            pCodecAudioParam = pAudioFormatCtx->streams[audioStreamIndex]->codecpar;
+            audio_stream = pAudioFormatCtx->streams[audioStreamIndex];
+            /* Copy codec parameters from input stream to output codec context */
+            if (avcodec_parameters_to_context(pAudioCodecCtx, audio_stream->codecpar) < 0) {
+                audioStreamIndex = -1;
+                audioFrameSamples = 444;
+            }
+            if (audioStreamIndex >= 0) {
+                // low quality decoder settings
+                if (!HighQVideoDecoder) {
+                    // loop filter consumes too much CPU power on old hardware
+                    pAudioCodecCtx->skip_loop_filter = AVDISCARD_ALL;
+                    // Skip inverse DCT for non reference frames
+                    pAudioCodecCtx->skip_idct = AVDISCARD_NONREF;
                 }
-                if (audioStreamIndex >= 0) {
-                    // low quality decoder settings
-                    if (!HighQVideoDecoder) {
-                        // loop filter consumes too much CPU power on old hardware
-                        pAudioCodecCtx->skip_loop_filter = AVDISCARD_ALL;
-                        // Skip inverse DCT for non reference frames
-                        pAudioCodecCtx->skip_idct = AVDISCARD_NONREF;
-                    }
-                    pAudioCodecCtx->thread_count = 1;
-                    //av_dict_set(pAudioCodecCtx->priv_data, "packet_size", "256", 0);
-                    //pAudioCodecCtx->request_sample_fmt = AV_SAMPLE_FMT_S16;
-                    if (avcodec_open2(pAudioCodecCtx, pAudioCodec, NULL) < 0) {
+                pAudioCodecCtx->thread_count = 1;
+                //av_dict_set(pAudioCodecCtx->priv_data, "packet_size", "256", 0);
+                //pAudioCodecCtx->request_sample_fmt = AV_SAMPLE_FMT_S16;
+                if (avcodec_open2(pAudioCodecCtx, pAudioCodec, NULL) < 0) {
+                    audioStreamIndex = -1;
+                    audioFrameSamples = 111;
+                } else {
+                    pAudioCodecParser = av_parser_init(pAudioCodec->id);
+
+                    uint64_t iInputLayout                    = av_get_default_channel_layout(pAudioCodecCtx->ch_layout.nb_channels);
+                    enum AVSampleFormat eInputSampleFormat   = (AVSampleFormat)pAudioCodecCtx->sample_fmt;
+                    iInputSampleRate             = pAudioCodecCtx->sample_rate;
+
+                    uint64_t iOutputLayout                   = (AudioStereo) ? AV_CH_LAYOUT_STEREO : AV_CH_LAYOUT_MONO;
+                    enum AVSampleFormat eOutputSampleFormat  = (Audio16Bits) ? AV_SAMPLE_FMT_S16 : AV_SAMPLE_FMT_U8;
+                    iOutputSampleRate            = AudioSamplingSpeed; //pAudioCodecCtx->sample_rate;
+
+                    AVChannelLayout outLayout;
+                    av_channel_layout_default(&outLayout, (AudioStereo) ? 2 : 1);
+                    int dst_linesize = 0;
+
+                    // allocate audio dest resample buffers (rounded by 1024)
+                    max_dst_nb_samples = ((VoiceSampleSize/1024)+1)*1024;
+                    if (av_samples_alloc_array_and_samples(&audio_dst_data, &audio_dst_linesize, (Audio16Bits) ? 2 : 1,
+                        max_dst_nb_samples, eOutputSampleFormat, 0) < 0) {
                         audioStreamIndex = -1;
-                        audioFrameSamples = 111;
+                        audioFrameSamples = 555;
                     } else {
-                        pAudioCodecParser = av_parser_init(pAudioCodec->id);
-
-                        uint64_t iInputLayout                    = av_get_default_channel_layout(pAudioCodecCtx->ch_layout.nb_channels);
-                        enum AVSampleFormat eInputSampleFormat   = (AVSampleFormat)pAudioCodecCtx->sample_fmt;
-                        iInputSampleRate             = pAudioCodecCtx->sample_rate;
-
-                        uint64_t iOutputLayout                   = (AudioStereo) ? AV_CH_LAYOUT_STEREO : AV_CH_LAYOUT_MONO;
-                        enum AVSampleFormat eOutputSampleFormat  = (Audio16Bits) ? AV_SAMPLE_FMT_S16 : AV_SAMPLE_FMT_U8;
-                        iOutputSampleRate            = AudioSamplingSpeed; //pAudioCodecCtx->sample_rate;
-
-                        AVChannelLayout outLayout;
-                        av_channel_layout_default(&outLayout, (AudioStereo) ? 2 : 1);
-                        int dst_linesize = 0;
-
-                        // allocate audio dest resample buffers (rounded by 1024)
-                        max_dst_nb_samples = ((VoiceSampleSize/1024)+1)*1024;
-                        if (av_samples_alloc_array_and_samples(&audio_dst_data, &audio_dst_linesize, (Audio16Bits) ? 2 : 1,
-                            max_dst_nb_samples, eOutputSampleFormat, 0) < 0) {
-                            audioStreamIndex = -1;
-                            audioFrameSamples = 555;
-                        } else {
-                            if (UseOldFFMPEGResampler) {
-                                au_convert_ctx= swr_alloc_set_opts(NULL,iOutputLayout, eOutputSampleFormat, iOutputSampleRate,
-                                    iInputLayout,eInputSampleFormat, iInputSampleRate, 0, NULL);
-                                if (au_convert_ctx == NULL) {
-                                    audioStreamIndex = -1;
-                                }
-                            } else {
-                                if (swr_alloc_set_opts2(&au_convert_ctx,
-                                    &outLayout, eOutputSampleFormat, iOutputSampleRate,
-                                    &pAudioCodecCtx->ch_layout, eInputSampleFormat, iInputSampleRate,
-                                    0, NULL) != 0) {
-                                    audioStreamIndex = -1;
-                                }
-                            }
-
-                            audioFrame = av_frame_alloc();
-
-                            if (audioStreamIndex != -1 && audioFrame != NULL) {
-                                AudioTime = (float)(pAudioFormatCtx->duration)/AV_TIME_BASE;
-                                if (AudioTime < 0.0f)
-                                    AudioTime = 0.0f;
-
-                                UpdateAudioRingDVoicesSamplingSpeed(iOutputSampleRate);
-
-                                if (swr_init(au_convert_ctx) != 0) {
-                                    audioStreamIndex = -1;
-                                }
-                                audioFrameSamples = 333;
-                            } else {
+                        if (UseOldFFMPEGResampler) {
+                            au_convert_ctx= swr_alloc_set_opts(NULL,iOutputLayout, eOutputSampleFormat, iOutputSampleRate,
+                                iInputLayout,eInputSampleFormat, iInputSampleRate, 0, NULL);
+                            if (au_convert_ctx == NULL) {
                                 audioStreamIndex = -1;
                             }
-
+                        } else {
+                            if (swr_alloc_set_opts2(&au_convert_ctx,
+                                &outLayout, eOutputSampleFormat, iOutputSampleRate,
+                                &pAudioCodecCtx->ch_layout, eInputSampleFormat, iInputSampleRate,
+                                0, NULL) != 0) {
+                                audioStreamIndex = -1;
+                            }
                         }
+
+                        audioFrame = av_frame_alloc();
+
+                        if (audioStreamIndex != -1 && audioFrame != NULL) {
+                            AudioTime = (float)(pAudioFormatCtx->duration)/AV_TIME_BASE;
+                            if (AudioTime < 0.0f)
+                                AudioTime = 0.0f;
+
+                            UpdateAudioRingDVoicesSamplingSpeed(iOutputSampleRate);
+
+                            if (swr_init(au_convert_ctx) != 0) {
+                                audioStreamIndex = -1;
+                            }
+                            audioFrameSamples = 333;
+                        } else {
+                            audioStreamIndex = -1;
+                        }
+
                     }
                 }
-
             }
+
         }
     }
     if (audioStreamIndex < 0) {
         DestroyAudioFFMPEG();
         VidOpenHasAudio = false;
         return 1; // no audio
+    }
+    if (AudioEnabled) {
+        SndDrv->DeleteAllVoices();
+    } else {
+        if (WarnIfNoSoundDevice) {
+            MessageBox(WH,"Warning", "File contains audio stream, but no audio device detected","Ok",NULL,NULL,NULL,NULL,NULL);
+        }
+        DestroyAudioFFMPEG();
+        VidOpenHasAudio = false;
+        return 1;
     }
     retOpenAudio = 7777777;
     VidOpenHasAudio = true;
@@ -2752,6 +2789,9 @@ bool InitSound(bool bits16, bool stereo, int sampleSpeed) {
 	if (!SndDrv->InstallDriver(SndBuff,-1,5,1,-1)) {
         DestroySoundDRV(SndDrv);
         free(SndBuff);
+        SndDrv = NULL;
+        SndBuff = NULL;
+        printf("install sound driver failed!\n");
         return false; // failure to detect sound card
 	}
 	// init sound output
@@ -2761,8 +2801,11 @@ bool InitSound(bool bits16, bool stereo, int sampleSpeed) {
         iniSoundRes = SndDrv->InitSound(DS_OUT8BIT, DS_NOSOUND, stereo, sampleSpeed);
 
     if (!iniSoundRes) {
+        printf("init sound failed!\n");
         DestroySoundDRV(SndDrv);
         free(SndBuff);
+        SndDrv = NULL;
+        SndBuff = NULL;
         return false; // failure to detect sound card
 	}
     SndDrv->SetMasterVolume(MasterAudioVolume,MasterAudioVolume);
