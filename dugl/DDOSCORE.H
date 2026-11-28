@@ -14,11 +14,13 @@ typedef struct
 {	int    	ResHz;
 	int	    ResVt;
 	int	    rlfb;
+	int     scanlineBytes;
+	int     screenBytes;
 	short  	Mode;
 	short   VModeFlag;
 	short   WinGranularity; // smallest WIN boundary, in KB
     short   WinSeg;
-	char	BitPixel;
+	char	BitsPixel;
 	char	VtFreq;
 	char    WinID; // valid/writable winID; 0:WinA, 1:WinB
 } ModeInfo;
@@ -45,7 +47,7 @@ void ExecCPUID(unsigned int VEAX,unsigned int *PEAX, unsigned int *PEBX,
 	       unsigned int *PECX,unsigned int *PEDX);
 int  DetectMMX();
 // Init Any available VESA 8bpp or 16bpp Mode
-int  InitVesaMode(int ResHz, int ResVt, char BitPixel,int NbVPage);
+int  InitVesaMode(int ResHz, int ResVt, char BitsPixel,int NbVPage);
 // Init the standard mode 0x3 text mode
 void TextMode();
 // force banked mode when calling InitVesaMode, else LFB is initialised by default if available

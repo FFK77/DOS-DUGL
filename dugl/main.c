@@ -543,7 +543,7 @@ int DgGetFirstDisplayMode(int *width, int *height, int *bpp, int *refreshRate) {
     if (TbDgfxModes != NULL && NbDgfxModes > 0) {
 			*width = TbDgfxModes[0].ResHz;
 			*height = TbDgfxModes[0].ResVt;
-			*bpp = TbDgfxModes[0].BitPixel;
+			*bpp = TbDgfxModes[0].BitsPixel;
 			*refreshRate = TbDgfxModes[0].VtFreq;
 			dgCurDisplayMode = 1;
 			return NbDgfxModes;
@@ -557,7 +557,7 @@ bool DgGetNextDisplayMode(int *width, int *height, int *bpp, int *refreshRate) {
     if (TbDgfxModes != NULL && NbDgfxModes > 0 && dgCurDisplayMode != -1 && dgCurDisplayMode < NbDgfxModes) {
 			*width = TbDgfxModes[dgCurDisplayMode].ResHz;
 			*height = TbDgfxModes[dgCurDisplayMode].ResVt;
-			*bpp = TbDgfxModes[dgCurDisplayMode].BitPixel;
+			*bpp = TbDgfxModes[dgCurDisplayMode].BitsPixel;
 			*refreshRate = TbDgfxModes[dgCurDisplayMode].VtFreq;
 			dgCurDisplayMode++;
 			return true;

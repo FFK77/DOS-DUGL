@@ -26,6 +26,8 @@ unsigned char       Col15To8bpp[256*128];
 unsigned char		CurPalette[1024];
 int			        WindowControlPMI=0,ViewAddressPMI=0,SetPalPMI=0;
 int			        CurModeVtFreq=0,NbVDgSurf=0,NbDgfxModes=0;
+long 				vsurfStartAddr = 0;
+long 				vsurfEndAddr = 0;
 unsigned int 		addr;
 unsigned int     	lfb,Sizelfb,SizeVMem;
 void			    *VesaPMI=0;
@@ -192,10 +194,17 @@ int DgInit() {
 	        TbDgfxModes[CptMode].ResVt=VesaInf.ResY;
 	        TbDgfxModes[CptMode].VModeFlag=VesaInf.ModeFlag;
 		    TbDgfxModes[CptMode].VModeFlag^=VMODE_VGA; // reverse VGA compatible bit
-	        TbDgfxModes[CptMode].BitPixel=VesaInf.BitPixel;
-	        TbDgfxModes[CptMode].rlfb=VesaInf.PhysBasePtr+VesaInf.OffScreenOfs;
+	        TbDgfxModes[CptMode].BitsPixel=VesaInf.BitPixel;
+			TbDgfxModes[CptMode].rlfb=(VesaHiVers >= 2) ? (VesaInf.PhysBasePtr-BaseDS) : 0;
+			TbDgfxModes[CptMode].scanlineBytes = VesaInf.Scan;
+			TbDgfxModes[CptMode].screenBytes = VesaInf.Scan * (int)VesaInf.ResY;
+
 	        TbDgfxModes[CptMode].VtFreq = 60;
 		    TbDgfxModes[CptMode].VModeFlag^=VMODE_BANKED; // reverse banked/windowed bit
+		    if (VesaHiVers < 2) // disable LFB capability if VESA Ver < 2
+				TbDgfxModes[CptMode].VModeFlag &= ~VMODE_LFB;
+
+		    TbDgfxModes[CptMode].WinGranularity = VesaInf.WinSize;
 		    if ((VesaInf.WinFlag1 & 0x7) == 0x7) {
                 TbDgfxModes[CptMode].WinID =  0;
                 TbDgfxModes[CptMode].WinSeg = VesaInf.SegWin1;
@@ -213,7 +222,11 @@ int DgInit() {
 	NbDgfxModes=CptMode;
 	free(ListMode);
 
-	InitVesaPMI();
+	if (VesaHiVers >= 2) {
+		InitVesaPMI();
+	} else {
+		VesaPMIOk=0;
+	}
 	if (VesaPMIOk) {
 	  SetPalette=ProtectSetPalette;
 	  ViewSurf=ProtectViewSurf;
@@ -229,10 +242,8 @@ int DgInit() {
 }
 bool AllocInitVSurf() {
 	int cvlfb = 0;
-	int pixelsize=GetPixelSize(CurDgfxMode->BitPixel);
-	int ScreenSize = CurDgfxMode->ResHz*CurDgfxMode->ResVt*pixelsize;
-	if ((ScreenSize*NbVDgSurf)>Sizelfb)
-		return 0;
+	if ((CurDgfxMode->screenBytes*NbVDgSurf)>Sizelfb)
+		return false;
 
 	if (curModeVideo && VSurf!=NULL) {
 		free(VSurf);
@@ -240,41 +251,41 @@ bool AllocInitVSurf() {
 	}
 	VSurf=(DgSurf *)malloc(sizeof(DgSurf)*(NbVDgSurf));
 	if (VSurf==NULL)
-		return 0;
-	cvlfb=lfb;
+		return false;
+	cvlfb= (VesaHiVers >= 2 && !curVideoBanked) ? (lfb) : (0);
 	for (int j=0;j<NbVDgSurf;j++) {
 		VSurf[j].vlfb=VSurf[j].rlfb= cvlfb;
-		VSurf[j].OffVMem= cvlfb-lfb;
+		VSurf[j].OffVMem= (VesaHiVers >= 2 && !curVideoBanked) ? (cvlfb-lfb) : (cvlfb);
 		VSurf[j].ResH= CurDgfxMode->ResHz;
 		VSurf[j].ResV= CurDgfxMode->ResVt;
 
 		VSurf[j].MaxX= CurDgfxMode->ResHz-1;
 		VSurf[j].MaxY= VSurf[j].MinX= 0;
 		VSurf[j].MinY= -CurDgfxMode->ResVt+1; //axe Y montant
-		VSurf[j].SizeSurf= ScreenSize;
+		VSurf[j].SizeSurf= CurDgfxMode->screenBytes;
 		VSurf[j].OrgX= 0;
 		VSurf[j].OrgY= CurDgfxMode->ResVt-1;
-		VSurf[j].BitsPixel=CurDgfxMode->BitPixel;
-		VSurf[j].ScanLine=CurDgfxMode->ResHz*pixelsize;
-		VSurf[j].NegScanLine = -VSurf[j].ScanLine;
-
-
-		SetOrgSurf(&VSurf[j],0,0);
-		cvlfb+= ScreenSize;
+		VSurf[j].BitsPixel= CurDgfxMode->BitsPixel;
+		VSurf[j].ScanLine= CurDgfxMode->scanlineBytes;
+		VSurf[j].NegScanLine = -CurDgfxMode->scanlineBytes;
+		cvlfb+= CurDgfxMode->screenBytes;
 	}
+	vsurfStartAddr = (long)VSurf;
+	vsurfEndAddr = (long)(&(((char*)&VSurf[NbVDgSurf-1])[sizeof(DgSurf)]));
+	return true;
 }
 
-int InitVesaMode(int ResHz, int ResVt, char BitPixel, int NbPage)
+int InitVesaMode(int ResHz, int ResVt, char BitsPixel, int NbPage)
 {
 	__dpmi_regs r;
 	int i;
 
- 	if (NbPage < 1 || (BitPixel != 8 && BitPixel != 16))
+ 	if (NbPage < 1 || (BitsPixel != 8 && BitsPixel != 16))
 		return 0;
  	NbVDgSurf = NbPage;
  	for (i=0;i<NbDgfxModes;i++) {
 
-		if ( TbDgfxModes[i].ResHz==ResHz &&   TbDgfxModes[i].ResVt==ResVt && TbDgfxModes[i].BitPixel==BitPixel &&
+		if ( TbDgfxModes[i].ResHz==ResHz &&   TbDgfxModes[i].ResVt==ResVt && TbDgfxModes[i].BitsPixel==BitsPixel &&
 			((TbDgfxModes[i].VModeFlag&VMODE_LFB > 0)  || (TbDgfxModes[i].VModeFlag&VMODE_BANKED > 0)) ) {
 			// forced banked but no banked in this mode ?
 			if (forceBankedVESA && ((TbDgfxModes[i].VModeFlag&VMODE_BANKED) == 0))
@@ -289,7 +300,6 @@ int InitVesaMode(int ResHz, int ResVt, char BitPixel, int NbPage)
 			} else {
 				curVideoBanked = true;
 			}
-			// check if enough VRAM
 
 			if (!AllocInitVSurf())
 				return 0;
@@ -309,9 +319,10 @@ int InitVesaMode(int ResHz, int ResVt, char BitPixel, int NbPage)
 			curModeVideo=true;
 
 			DgSetCurSurf(&VSurf[0]);
+			ViewSurf(0);
 
 			// Get DAC Palette format
-			if (BitPixel==8) {
+			if (BitsPixel==8) {
 				GetPaletteDAC();
 			}
 			return 1;
@@ -349,23 +360,76 @@ bool DgGetEnabledDoubleBuff() {
 }
 
 void SurfCopy(DgSurf *Sdst, DgSurf *Ssrc) {
-	if (!curVideoBanked || !curModeVideo) {
+	if (!curModeVideo) {
 		SurfCopyRaw(Sdst, Ssrc);
+		return;
 	}
+	// copy from Video Surf not allowed
+	if ((long)Ssrc >= vsurfStartAddr && (long)Ssrc < vsurfEndAddr)
+		return;
 	// check if it's a VSurf Pointer
-	long vsurfStart = (long)VSurf;
-	long vsurfEnd = (long)(&(((char*)&VSurf[NbVDgSurf-1])[sizeof(DgSurf)]));
-	int idxVSurf = -1;
-	if ((long)Sdst >= vsurfStart && (long)Sdst < vsurfEnd) {
-		idxVSurf = ((long)(Sdst) - vsurfStart) / (long)(sizeof(DgSurf));
+	if ((long)Sdst >= vsurfStartAddr && (long)Sdst < vsurfEndAddr) {
+		int idxVSurf = ((long)(Sdst) - vsurfStartAddr) / (long)(sizeof(DgSurf));
 
-//        __djgpp_conventional_base
-//        void putpixel(int x, int y, int c) {
-//  char *screen = 0xa0000 + __djgpp_conventional_base;
-//  *(screen + x + y * 320) = c;
-//}
-
-	} else { // not a video Surf
+		if (!curVideoBanked) {
+			if (CurDgfxMode->scanlineBytes == Ssrc->ScanLine) {
+				SurfCopyRaw(Sdst, Ssrc);
+			} else {
+				// handle case when ScanLine VGA page scanline isn't equal to Video Mode scanline
+				int lfbVGAAddr = Sdst->rlfb;
+				int lfbSrcAddr = Ssrc->rlfb;
+				for (int i=0; i < Ssrc->ResV; i++) {
+					DgMemCpy(lfbVGAAddr, lfbSrcAddr, Ssrc->ScanLine);
+					lfbVGAAddr += CurDgfxMode->scanlineBytes;
+					lfbSrcAddr += Ssrc->ScanLine;
+				}
+			}
+		} else 	{
+			__dpmi_regs r;
+			if (CurDgfxMode->scanlineBytes == Ssrc->ScanLine) {
+				int vgaAddr = (int)(((unsigned short)(CurDgfxMode->WinSeg)) << 4) + __djgpp_conventional_base;
+				int srcAddr = (int)(Ssrc->rlfb);
+				int vgaSizeCopy = (int)(CurDgfxMode->WinGranularity) * 1024;
+				if (CurDgfxMode->scanlineBytes == Ssrc->ScanLine) {
+					long remainBytes = CurDgfxMode->screenBytes;
+					short winPos = 0;
+					// handle not aligned Video page if VSurf Index is more than 0
+					if (idxVSurf > 0) {
+						winPos = VSurf[idxVSurf].rlfb / vgaSizeCopy;
+						int FirstChunkSize = vgaSizeCopy - (VSurf[idxVSurf].rlfb % vgaSizeCopy);
+						bzero(&r,sizeof(__dpmi_regs));
+						r.x.ax = 0x4f05;
+						r.x.bx = (short)(CurDgfxMode->WinID);
+						r.x.dx = winPos;
+						_go32_dpmi_simulate_int(0x10, &r);
+						DgMemCpy(vgaAddr+(VSurf[idxVSurf].rlfb % vgaSizeCopy), srcAddr, FirstChunkSize);
+						srcAddr += FirstChunkSize;
+						remainBytes -= FirstChunkSize;
+						winPos++;
+					}
+					while (remainBytes > 0) {
+						bzero(&r,sizeof(__dpmi_regs));
+						r.x.ax = 0x4f05;
+						r.x.bx = (short)(CurDgfxMode->WinID);
+						r.x.dx = winPos;
+						_go32_dpmi_simulate_int(0x10, &r);
+						if (remainBytes >= vgaSizeCopy) {
+							DgMemCpy(vgaAddr, srcAddr, vgaSizeCopy);
+							srcAddr += vgaSizeCopy;
+							remainBytes -= vgaSizeCopy;
+						} else {
+							DgMemCpy(vgaAddr, srcAddr, remainBytes);
+							remainBytes = 0;
+						}
+						winPos ++;
+					}
+				}
+			} else {
+				// handle case when ScanLine VGA page scanline isn't equal to Video Mode scanline in Banked mode
+				// TODO
+			}
+		}
+	} else { // not a video DgSurf, just do a regular copy
 		SurfCopyRaw(Sdst, Ssrc);
 	}
 }
@@ -757,7 +821,7 @@ void RealViewSurf(int NbSurf) {
 	r.h.bl = 0;
 	r.h.bh = 0;
 	r.d.ecx = 0; // x = 0
-        r.d.edx = VSurf[0].ResV*NbSurf; // y
+    r.d.edx = VSurf[0].ResV*NbSurf; // y
 
 
    	_go32_dpmi_simulate_int(0x10, &r);
@@ -783,12 +847,14 @@ void RealViewSurfWaitVR(int NbSurf) {
 	CurViewVSurf=NbSurf;
    	bzero(&r,sizeof(__dpmi_regs));
 	r.d.eax = 0x4f07;
-	r.h.bl = 0x80;
+	r.h.bl = (VesaHiVers >= 2) ? 0x80 : 0;
 	r.h.bh = 0;
 	r.d.ecx = 0; // x = 0
-        r.d.edx = VSurf[0].ResV*NbSurf; // y
+	r.d.edx = VSurf[0].ResV*NbSurf; // y
 
    	_go32_dpmi_simulate_int(0x10, &r);
+   	if (VesaHiVers == 1)
+		DgWaitVSync();
 }
 
 void RealSetPalette(int Dbcol, int Nbcol, void *Tcol) {

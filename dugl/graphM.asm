@@ -360,8 +360,6 @@ _DgWaitVSync:
 		FRETURN
 
 
-
-
 _ValidSPoly:
 	ARG	VPtrListPt, 4
 		MOVD		mm7,ESI
