@@ -1,4 +1,4 @@
-DUGL Player 1.0 Alpha 6 - released 2026-06-14
+DUGL Player 1.0 Alpha 7 - released 2026-11-29
 =============================================
 
 About
@@ -30,7 +30,7 @@ System requirements
 - CPU with MMX support, minimum frequency for playing in real time
   depends from played file, especially video frame size and rate,
   for 640x480 OGG Theora at 30 fps with Vorbis sound 1 GHz is required
-- Graphics card with VESA 2.0 support
+- Graphics card with VESA 1.2 support
 - Sound card "Sound Blaster 16" or 100% compatible or emulated (tested successfully with VSBHDA)
 - Optional Mouse and driver (CTmouse from FreeDOS, Logitech driver, ...)
 
@@ -121,6 +121,8 @@ the performance:
   Ring0. You can use the "VESAMTRR" tool by Japheth from his "HXGUI.ZIP"
   package to do this setting in advance. This can significantly speed up
   the write access to video RAM, the effect holds until a CPU reset.
+- if MTRR fails to set to "WC" the LFB Frame buffer, setting [VideoForceBanked]
+  to true will force using regular 0xA000 vga memory which could be much faster.
 - Disable "Interpolate UV" (F2) can give a speed up for less good image
   quality in some cases.
 - Disable "Smoothing" (F5) give a good speed improvement but worst 
@@ -131,6 +133,11 @@ the performance:
   - it will "jump", if the CPU is far insufficient, you won't see
   (almost) anything from your video. If disabled you will see all frames
   but playing will be slow.
+- On duglplay.cfg Setting [HighQVideoDecoder] to false should increase significantly
+  decoding performance but also highly decrease the image quality.
+- DOS power saver like FDAPM drop significantly performance, try disable it if performance
+  is too low.
+  
 
 
 History:
@@ -178,4 +185,13 @@ History:
 - F12 Keyboard button now switch Aspect Ratio to next one one the List.
 - Fix Not working VSync on GUI Mode.
 - Severals other fixes and speed improvement.
+
+28 November 2026: 1.0 alpha 7
+- Add support of VESA 1.2 Bios Banked mode
+- Add [VideoForceBanked] section to config file to force VESA banked mode
+- Add display of video information in About Dialog
+- Fix regression if sound device not available
+- Hide Audio volume widget if sound device not available
+- Warn when file contain audio stream but not audio device available
+
  
