@@ -94,19 +94,29 @@ int DgInit() {
 	char Error=0;
 	short *ListMode;
 
-	if (!DetectMMX())
+	if (!DetectMMX()) {
+		dgLastErrID = DG_ERSS_DOS_NO_MMX_DETECTED;
 		return 0;
-	if (!InitDWorkers(0))
+	}
+	if (!InitDWorkers(0)) {
+		dgLastErrID = DG_ERSS_DOS_FAILED_DWORKER_INIT;
 		return 0;
+	}
 
 	bzero(&r,sizeof(__dpmi_regs));
    	r.d.eax = 0x4f00;
 	r.x.es = (__tb>>4)  & 0xffff;
 	r.d.edi = __tb & 0xf;
    	__dpmi_int(0x10, &r);
-	if (r.h.al!=0x4f || r.h.ah!=0) return 0;
+	if (r.h.al!=0x4f/* || (r.h.ah!=0 && r.h.ah!=2)*/) {
+		dgLastErrID = DG_ERSS_DOS_VESA_BIOS_CALL_FAILED;
+		return 0;
+	}
 	dosmemget(__tb,sizeof(VesaIntro),&VesaInt);
-	if ((ListMode=(short *)malloc(1024*sizeof(short)))==NULL) return 0;
+	if ((ListMode=(short *)malloc(1024*sizeof(short)))==NULL) {
+		dgLastErrID = DG_ERSS_NO_MEM;
+		return 0;
+	}
 
 	if ((VesaInt.VideoPtr&0xFFFF)>(0xffff-1024)) {
 	  TbMemCopy=0xffff-(VesaInt.VideoPtr&0xFFFF);
@@ -115,11 +125,15 @@ int DgInit() {
 	dosmemget(((VesaInt.VideoPtr&0xffff0000)>>12)+
 	             (VesaInt.VideoPtr&0xFFFF), TbMemCopy,ListMode);
 	// check VESA signature
-	if ((VesaInt.Sign!='ASEV'))
+	if ((VesaInt.Sign!='ASEV')) {
+		dgLastErrID = DG_ERSS_DOS_VESA_BIOS_NOT_DETECTED;
         return 0;
+	}
     // minimum VESA 1.2 required
-	if (VesaInt.HiVers < 1 || (VesaInt.HiVers == 1 && VesaInt.LoVers <2))
+	if (VesaInt.HiVers < 1 || (VesaInt.HiVers == 1 && VesaInt.LoVers <2)) {
+		dgLastErrID = DG_ERSS_DOS_VESA_BIOS_LOW_VERSION;
         return 0;
+	}
 
 	VesaHiVers=VesaInt.HiVers;
 	VesaLoVers=VesaInt.LoVers;
@@ -130,9 +144,11 @@ int DgInit() {
 	r.x.es = (__tb>>4) & 0xffff;
 	r.d.edi = __tb & 0xf;
    	__dpmi_int(0x10, &r);
-	if (r.h.al!=0x4f || r.h.ah!=0)  return 0;
+	if (r.h.al!=0x4f /*|| (r.h.ah!=0 && r.h.ah!=2)*/) {
+		dgLastErrID = DG_ERSS_DOS_VESA_BIOS_FAILED_GETTING_INF;
+		return 0;
+	}
 	dosmemget(__tb,sizeof(VesaInfo),&VesaInf);
-
 
    	if (VesaHiVers >= 2) {
 		dpinf.address=VesaInf.PhysBasePtr; // map LFB
@@ -147,7 +163,11 @@ int DgInit() {
 	  _crt0_startup_flags |=_CRT0_FLAG_NEARPTR;
 	SizeVMem=Sizelfb=VesaInt.Memory*64*1024;
 
-	if (Error) { free(ListMode); return 0; }
+	if (Error) {
+		dgLastErrID = DG_ERSS_DOS_VESA_BIOS_FAILED_VRAM_DPMI_MAP;
+		free(ListMode);
+		return 0;
+	}
 	i=0; while (ListMode[i]!=-1 && i<TbModeCopy) i++;
 	NbDgfxModes=i;
 	// add standard 8bpp VESA mode if they does not exist
@@ -181,6 +201,10 @@ int DgInit() {
 	    r.x.es = (__tb>>4) & 0xffff;
 	    r.d.edi = __tb & 0xf;
      	__dpmi_int(0x10, &r);
+		if (r.h.al!=0x4f/* || r.h.ah != 0*/) {
+			// call failed or mode unsupported by hardware
+			continue;
+		}
 	    dosmemget(__tb,sizeof(VesaInfo),&VesaInf);
 	     if ( (VesaInf.ModeFlag& VMODE_SUPPORTED)    &&
 	          (VesaInf.ModeFlag& VMODE_COLOR)   &&

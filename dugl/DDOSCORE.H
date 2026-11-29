@@ -32,10 +32,13 @@ extern	ModeInfo        *TbDgfxModes, *CurDgfxMode;
 extern	int	            CurModeVtFreq;
 extern	unsigned int    SizeVMem;
 extern  unsigned char   VesaHiVers,VesaLoVers;
+extern  bool			curModeVideo;
+extern  bool			curVideoBanked;
 
 extern int              CurViewVSurf;
 extern unsigned char    TbDegCol[256*64];
 extern void             *PtrTbColConv;
+
 
 #ifdef __cplusplus
 extern "C" {
