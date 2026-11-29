@@ -487,7 +487,7 @@ void timeToStr(float timeInSec, char *outStr, size_t outStrSize);
 
 int main (int argc, char ** argv) {
     if (!DgInit()) {
-        printf("DUGL init error\n");
+        printf("DUGL init error %i\n", DgGetLastErr());
         exit(-1);
     }
     LoadConfig();
