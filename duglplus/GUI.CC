@@ -521,6 +521,7 @@ Child::Child(int x1,int y1,int x2,int y2,MainWin *Father,ContBox *CBox) {
    OnMsDrag = NULL;
    OnMsClick = NULL;
    OnMsDoubleClick = NULL;
+   OnMouseWheel = NULL;
 }
 
 Child::~Child() {
@@ -626,10 +627,17 @@ void Child::Scan() {
    }
    if (MsDownD && DgTimerFreq && (DgTime-LastMsDownTime)>=DgTimerFreq/2) MsDownD=0;
    if (m_GraphCtxt->WinFreeMs && MsDown) MsDown=0;
-   if (!oldMsIn && MsIn && OnMsIn!=NULL) OnMsIn(MsX-XN-XC1, MsY-YN-YC1);
-   if (oldMsIn && !MsIn && OnMsOut!=NULL) OnMsOut(MsX-XN-XC1, MsY-YN-YC1);
+   if (!LastMsIn && MsIn && OnMsIn!=NULL) OnMsIn(MsX-XN-XC1, MsY-YN-YC1);
+   if (LastMsIn && !MsIn && OnMsOut!=NULL) OnMsOut(MsX-XN-XC1, MsY-YN-YC1);
+   // mouse wheel event ?
+   if (LastMsIn && MsIn && LastMsZ != MsZ) {
 
-   oldMsIn = MsIn;
+       if (OnMouseWheel != NULL)
+         OnMouseWheel(LastMsZ - MsZ);
+       LastMsZ = MsZ;
+   }
+
+   LastMsIn = MsIn;
 }
 
 void Child::Validate() { }

@@ -50,16 +50,12 @@
 			<Add directory="../dugl" />
 		</Compiler>
 		<Unit filename="DGUI.H" />
-		<Unit filename="DSOUND.H" />
 		<Unit filename="DUGLPLUS.H" />
 		<Unit filename="FLYOBJ.CC" />
 		<Unit filename="GCNTXT.CC" />
 		<Unit filename="GUI-UTIL.CC" />
 		<Unit filename="GUI.CC" />
 		<Unit filename="INTRDUGL.H" />
-		<Unit filename="SOUNDC.C">
-			<Option compilerVar="CC" />
-		</Unit>
 		<Unit filename="STRING.CC" />
 		<Unit filename="dgfxutil.h" />
 		<Unit filename="gfx-util.cc" />
