@@ -34,6 +34,7 @@ extern	unsigned int    SizeVMem;
 extern  unsigned char   VesaHiVers,VesaLoVers;
 extern  bool			curModeVideo;
 extern  bool			curVideoBanked;
+extern  bool			VesaPMIOk;
 
 extern int              CurViewVSurf;
 extern unsigned char    TbDegCol[256*64];
@@ -67,7 +68,14 @@ int  FindCol(int DebCol,int FinCol,int B,int G,int R,void *PalBGR1024);
 int  PrFindCol(int DebCol,int FinCol,
                int B,int G,int R,void *PalBGR1024,float PropBonus);
 // Set palette :** WARNING ** should be called only after a successfull InitVESA call
-extern  void (*SetPalette)(int Dbcol, int Nbcol, void *BGRA);
+// set palette for 8bpp video modes
+extern void (*SetPalette)(int Dbcol, int Nbcol, void *BGRA);
+// set current visible Surf Index
+extern void (*ViewSurf)(int NbSurf);
+// wait vertical retrace and set current visible Surf Index
+extern void (*ViewSurfWaitVR)(int NbSurf);
+// set bank number in VESA banked mode
+extern void (*SetWindowVBE)(int bankID, int winNumber);
 
 // 8 bpp drawing functions
 // -----------------------
@@ -122,11 +130,6 @@ void bar(int x1,int y1,int x2,int y2,int bcol);  // use Poly
 void rect(int x1,int y1,int x2,int y2,int rcol);
 void rectmap(int x1,int y1,int x2,int y2,int rcol,unsigned int rmap);
 
-// ** WARNING ** should be called only after a successfull InitVESA call
-// set current visible Surf Index
-extern  void (*ViewSurf)(int NbSurf);
-// wait vertical retrace and set current visible Surf Index
-extern  void (*ViewSurfWaitVR)(int NbSurf);
 
 #ifdef __cplusplus
            }

@@ -45,16 +45,18 @@ ModeInfo		    *CurDgfxMode = NULL;
 __dpmi_meminfo	    dpinf;
 VesaIntro 		    VesaInt;
 
-char				ShiftPal=0,VesaPMIOk=0,MTRRa=0,Buff_Accel=0;
+char				ShiftPal=0,MTRRa=0,Buff_Accel=0;
 unsigned char		VesaHiVers,VesaLoVers;
+bool				VesaPMIOk = false;
 bool				forceBankedVESA = false;
 bool				curModeVideo = false;
 bool				curVideoBanked = false;
 bool 				enableDoubleBuff = false;
 
-void (*ViewSurf)(int NSurf);
-void (*ViewSurfWaitVR)(int NSurf);
-void (*SetPalette)(int Dbcol, int Nbcol, void *Tcol);
+void (*ViewSurf)(int NSurf) = NULL;
+void (*ViewSurfWaitVR)(int NSurf) = NULL;
+void (*SetWindowVBE)(int bankID, int winNumber) = NULL;
+void (*SetPalette)(int Dbcol, int Nbcol, void *Tcol) = NULL;
 
 int  DetectMMX();
 int  EnableMTRR();
@@ -65,9 +67,11 @@ void RealSetPalette(int Dbcol, int Nbcol, void *Tcol);
 void RealViewSurfSched(int NbSurf);
 void RealViewSurf(int NbSurf);
 void RealViewSurfWaitVR(int NbSurf);
+void RealSetWindowVBE(int bankID, int winNumber);
 void ProtectSetPalette(int Dbcol, int Nbcol, char* Tcol);
 void ProtectViewSurf(int NbSurf);
 void ProtectViewSurfWaitVR(int NbSurf);
+void ProtectSetWindowVBE(int bankID, int winNumber);
 
 void SetForceBankedVESA(bool bForceBank) {
 	forceBankedVESA = bForceBank;
@@ -249,16 +253,18 @@ int DgInit() {
 	if (VesaHiVers >= 2) {
 		InitVesaPMI();
 	} else {
-		VesaPMIOk=0;
+		VesaPMIOk=false;
 	}
 	if (VesaPMIOk) {
-	  SetPalette=ProtectSetPalette;
-	  ViewSurf=ProtectViewSurf;
-	  ViewSurfWaitVR=ProtectViewSurfWaitVR;
+		SetPalette=ProtectSetPalette;
+		ViewSurf=ProtectViewSurf;
+		ViewSurfWaitVR=ProtectViewSurfWaitVR;
+		SetWindowVBE=ProtectSetWindowVBE;
 	} else {
-	  SetPalette=RealSetPalette;
-	  ViewSurf=RealViewSurf;
-	  ViewSurfWaitVR=RealViewSurfWaitVR;
+		SetPalette=RealSetPalette;
+		ViewSurf=RealViewSurf;
+		ViewSurfWaitVR=RealViewSurfWaitVR;
+		SetWindowVBE=RealSetWindowVBE;
 	}
 	//if (VesaHiVers>=3) ViewSurf=RealViewSurfSched;
 	EnableVesaMTRR();
@@ -409,7 +415,6 @@ void SurfCopy(DgSurf *Sdst, DgSurf *Ssrc) {
 				}
 			}
 		} else 	{
-			__dpmi_regs r;
 			if (CurDgfxMode->scanlineBytes == Ssrc->ScanLine) {
 				int vgaAddr = (int)(((unsigned short)(CurDgfxMode->WinSeg)) << 4) + __djgpp_conventional_base;
 				int srcAddr = (int)(Ssrc->rlfb);
@@ -421,22 +426,14 @@ void SurfCopy(DgSurf *Sdst, DgSurf *Ssrc) {
 					if (idxVSurf > 0) {
 						winPos = VSurf[idxVSurf].rlfb / vgaSizeCopy;
 						int FirstChunkSize = vgaSizeCopy - (VSurf[idxVSurf].rlfb % vgaSizeCopy);
-						bzero(&r,sizeof(__dpmi_regs));
-						r.x.ax = 0x4f05;
-						r.x.bx = (short)(CurDgfxMode->WinID);
-						r.x.dx = winPos;
-						_go32_dpmi_simulate_int(0x10, &r);
+						SetWindowVBE(CurDgfxMode->WinID, winPos);
 						DgMemCpy(vgaAddr+(VSurf[idxVSurf].rlfb % vgaSizeCopy), srcAddr, FirstChunkSize);
 						srcAddr += FirstChunkSize;
 						remainBytes -= FirstChunkSize;
 						winPos++;
 					}
 					while (remainBytes > 0) {
-						bzero(&r,sizeof(__dpmi_regs));
-						r.x.ax = 0x4f05;
-						r.x.bx = (short)(CurDgfxMode->WinID);
-						r.x.dx = winPos;
-						_go32_dpmi_simulate_int(0x10, &r);
+						SetWindowVBE(CurDgfxMode->WinID, winPos);
 						if (remainBytes >= vgaSizeCopy) {
 							DgMemCpy(vgaAddr, srcAddr, vgaSizeCopy);
 							srcAddr += vgaSizeCopy;
@@ -476,13 +473,14 @@ void DgQuit() {
    }
    CurDgfxMode = NULL;
    if (VesaPMIOk) {
-     free(VesaPMI); VesaPMIOk=0;
-     if (EnableMPIO) {
-	EnableMPIO=0;
-	memMPIO.address=MAPAddMPIO;
-	__dpmi_free_physical_address_mapping(&memMPIO);
-	__dpmi_free_ldt_descriptor(SelMPIO);
-     }
+		free(VesaPMI);
+		VesaPMIOk=false;
+		if (EnableMPIO) {
+			EnableMPIO=0;
+			memMPIO.address=MAPAddMPIO;
+			__dpmi_free_physical_address_mapping(&memMPIO);
+			__dpmi_free_ldt_descriptor(SelMPIO);
+		}
    }
    if (curModeVideo) {
 		free(VSurf);
@@ -510,7 +508,7 @@ void InitVesaPMI() {
 	r.h.bl = 0x0;
 	_go32_dpmi_simulate_int(0x10, &r);
 	EnableMPIO=0;
-	VesaPMIOk=0;
+	VesaPMIOk=false;
 	if (r.h.ah==0) {	  // VESA PMI failed ?
         if ((VesaPMI=malloc(r.x.cx))==NULL) return;
            _go32_dpmi_lock_data( VesaPMI, r.x.cx);
@@ -555,9 +553,9 @@ void InitVesaPMI() {
 			}
 	   }
 	   else {
-	     EnableMPIO=0;
+			EnableMPIO=0;
 	   }
-		VesaPMIOk=1;
+	   VesaPMIOk=true;
 	}
 }
 
@@ -876,9 +874,20 @@ void RealViewSurfWaitVR(int NbSurf) {
 	r.d.ecx = 0; // x = 0
 	r.d.edx = VSurf[0].ResV*NbSurf; // y
 
-   	_go32_dpmi_simulate_int(0x10, &r);
+   	__dpmi_int(0x10, &r);
    	if (VesaHiVers == 1)
 		DgWaitVSync();
+}
+
+void RealSetWindowVBE(int bankID, int winNumber) {
+	if (CurDgfxMode == NULL)
+		return;
+	__dpmi_regs r;
+   	bzero(&r,sizeof(__dpmi_regs));
+	r.x.ax = 0x4f05;
+	r.x.bx = (short)(bankID);
+	r.x.dx = (short)(winNumber);
+	__dpmi_int(0x10, &r);
 }
 
 void RealSetPalette(int Dbcol, int Nbcol, void *Tcol) {
@@ -914,7 +923,7 @@ void RealSetPalette(int Dbcol, int Nbcol, void *Tcol) {
 			r.d.edx = Dbcol;
 			r.x.es = (__tb>>4) & 0xffff;
 			r.d.edi = __tb & 0xf;
-			_go32_dpmi_simulate_int(0x10, &r);
+			__dpmi_int(0x10, &r);
 //        }
 }
 

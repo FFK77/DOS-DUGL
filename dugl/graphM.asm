@@ -4,7 +4,7 @@
 
 ; GLOBAL Function****
 GLOBAL	_SurfCopyRaw,_DgMemCpy
-GLOBAL	_ProtectSetPalette,_ProtectViewSurf
+GLOBAL	_ProtectSetPalette,_ProtectViewSurf, _ProtectSetWindowVBE
 GLOBAL	_ProtectViewSurfWaitVR,_DgWaitVSync,_GetMaxResVSetSurf, _BlndCol16
 GLOBAL  _SensPoly,_ValidSPoly
 
@@ -18,7 +18,7 @@ GLOBAL  RGBFinMask_GGG, RGBFinMask_IGG, RGBFinMask_GIG, RGBFinMask_IIG, RGBFinMa
 
 
 ; EXTERN DATA
-EXTERN	_SetPalPMI, _CurPalette, _ShiftPal, _ViewAddressPMI, _VSurf, _NbVDgSurf
+EXTERN	_SetPalPMI, _WindowControlPMI, _ViewAddressPMI, _CurPalette, _ShiftPal, _VSurf, _NbVDgSurf
 EXTERN	_EnableMPIO,_SelMPIO, _CurViewVSurf
 
 SECTION .text
@@ -331,7 +331,7 @@ _ProtectViewSurfWaitVR:
 		SHR			EAX,16
 		XOR			EDX,EDX
 		MOV			DX,AX ; DX = OffVMem[18..31][0..1]
-		XOR             EBX,EBX
+		XOR         EBX,EBX
 		MOV			BL,0x80
 		CMP			BYTE [_EnableMPIO],0
 		JE			SHORT .NoMPIOSel
@@ -341,13 +341,36 @@ _ProtectViewSurfWaitVR:
 		MOV			EAX,[_ViewAddressPMI]
 		CALL		EAX
 
-.FInNbSurf:	POP		ES
+.FInNbSurf:
+		POP		ES
 		MOVD		EBX,mm0
 		MOVD		ESI,mm2
 
     MMX_RETURN
 
 
+_ProtectSetWindowVBE:
+	ARG	PWinBankID, 4, PWinNumber, 4
+		PUSH		EBX
+		PUSH		EDI
+		PUSH		ES
+
+		MOVZX		EBX,WORD [EBP+PWinBankID]
+		MOVZX		EDX,WORD [EBP+PWinNumber]
+
+		CMP			BYTE [_EnableMPIO],0
+		JE			SHORT .NoMPIOSel
+		MOV			AX,[_SelMPIO]
+		MOV			ES,AX
+.NoMPIOSel:
+		MOV			EAX,[_WindowControlPMI]
+		CALL		EAX
+
+.EnvWinVBE:
+		POP			ES
+		POP			EDI
+		POP			EBX
+	RETURN
 
 _DgWaitVSync:
 		MOV		EDX,0x3da
