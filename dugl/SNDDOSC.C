@@ -10,9 +10,9 @@
 #include <string.h>
 #include <sys/movedata.h>
 #include <sys/segments.h>
-#include <DUGL.h>
-#include "INTRDUGL.H"
-#include "DSOUND.H"
+#include "DUGL.h"
+#include "intrdugl.h"
+
 
 int  LoadSoundDRV(SoundDRV **SndDrv,char *Fname)
 {	FILE *InSoundDRV;

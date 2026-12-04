@@ -28,6 +28,7 @@
 #include "DWORKER.h"
 #include "DCORE.h"
 #include "DDOSCORE.H"
+#include "DSNDDOS.h"
 #include "DFONT.h"
 #include "DKeyb.h"
 #include "DMouse.h"

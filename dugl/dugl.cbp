@@ -64,6 +64,7 @@
 		<Unit filename="DKeyb.h" />
 		<Unit filename="DMATH3D.h" />
 		<Unit filename="DMouse.h" />
+		<Unit filename="DSNDDOS.h" />
 		<Unit filename="DTimer.h" />
 		<Unit filename="DUGL.h" />
 		<Unit filename="DWORKER.h" />
@@ -85,6 +86,9 @@
 		<Unit filename="Poly.asm">
 			<Option compile="0" />
 			<Option link="0" />
+		</Unit>
+		<Unit filename="SNDDOSC.C">
+			<Option compilerVar="CC" />
 		</Unit>
 		<Unit filename="TIMER.ASM" />
 		<Unit filename="bmfont.asm">
