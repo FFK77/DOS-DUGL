@@ -72,6 +72,8 @@
 			<Add library="lz" />
 			<Add library="z" />
 		</Linker>
+		<Unit filename="AboutDlg.cc" />
+		<Unit filename="AboutDlg.h" />
 		<Unit filename="PARAM.MAC" />
 		<Unit filename="duglplay.cc" />
 		<Unit filename="duglplay.cfg" />
