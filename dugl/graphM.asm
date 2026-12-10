@@ -3,7 +3,7 @@
 ; Multi thread safe functions
 
 ; GLOBAL Function****
-GLOBAL	_SurfCopyRaw,_DgMemCpy
+GLOBAL	_SurfCopyRaw,_DgMemCpy, _DgStrCpy
 GLOBAL	_ProtectSetPalette,_ProtectViewSurf, _ProtectSetWindowVBE
 GLOBAL	_ProtectViewSurfWaitVR,_DgWaitVSync,_GetMaxResVSetSurf, _BlndCol16
 GLOBAL  _SensPoly,_ValidSPoly
@@ -91,6 +91,89 @@ _BlndCol16:
 
 
       RETURN
+
+
+_DgStrCpy:
+    ARG	outCpyStrP, 4, inCpyStrP, 4
+		PUSH		EDI
+		PUSH	    ESI
+
+		LEA 		ECX,[ECX-ECX]
+		LEA			EAX,[EAX-EAX]
+		MOV		    ESI,[EBP+inCpyStrP]
+		MOV		    EDI,[EBP+outCpyStrP]
+
+.Align8Loop:
+		TEST		ESI,0x7
+		JZ		    .CpyMMX
+		MOV			CL,[ESI]
+		JECXZ		.EndStrCpy
+		MOV			[EDI],CL
+		INC			ESI
+		INC			EDI
+		JMP			SHORT .Align8Loop
+
+.CpyMMX:
+		MOVQ		mm0,[ESI]
+		PXOR		mm1,mm1
+		PXOR		mm2,mm2
+		PCMPEQB		mm1,mm0
+		PCMPEQB		mm2,mm0
+		PSRLQ		mm1,32
+		MOVD		EDX,mm2 ; low 4 chars
+		MOVD		ECX,mm1 ; high 4 chars
+		OR			EDX,EDX
+		JNZ			SHORT .Last4Bytes
+		OR			ECX,ECX
+		JNZ			SHORT .Last8Bytes
+		MOVQ		[EDI],mm0
+		LEA			ESI,[ESI+8]
+		LEA			EDI,[EDI+8]
+		JMP			SHORT .CpyMMX
+
+.Last4Bytes:
+		MOV			DX,[ESI]
+		OR			DL,DL
+		MOV			CL,[ESI+2]
+		JZ			SHORT .EndStrCpy
+		MOV			[EDI],DL
+		OR			DH,DH
+		LEA			EDI,[EDI+1]
+		JZ			SHORT .EndStrCpy
+		MOV			[EDI],DH
+		OR			CL,CL
+		LEA			EDI,[EDI+1]
+		JZ			SHORT .EndStrCpy
+		MOV			[EDI],CL
+		INC			EDI
+
+		JMP			SHORT .EndStrCpy
+
+.Last8Bytes:
+		MOV			DX,[ESI+4]
+		MOV			CL,[ESI+6]
+		MOVD		[EDI],mm0 ; write first 4 chars, as they are fine
+		OR			DL,DL
+		LEA			EDI,[EDI+4]
+		JZ			SHORT .EndStrCpy
+		MOV			[EDI],DL
+		OR			DH,DH
+		LEA			EDI,[EDI+1]
+		JZ			SHORT .EndStrCpy
+		MOV			[EDI],DH
+		OR			CL,CL
+		LEA			EDI,[EDI+1]
+		JZ			SHORT .EndStrCpy
+		MOV			[EDI],CL
+		INC			EDI
+.EndStrCpy:
+		MOV			[EDI],AL ; add endian zero
+		MOV			EAX,[EBP+outCpyStrP]
+		POP		    ESI
+		POP		    EDI
+
+    MMX_RETURN
+
 
 
 ALIGN 32
