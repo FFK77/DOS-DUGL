@@ -131,7 +131,6 @@ _DgStrCpy:
 		JMP			SHORT .CpyMMX
 
 .Last4Bytes:
-		PSRLQ		mm0,32
 		MOVD		EDX,mm0
 		MOVD		ECX,mm0
 		OR			DL,DL
