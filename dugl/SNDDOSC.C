@@ -57,7 +57,7 @@ int  LoadMemSoundDRV(SoundDRV **SndDrv,void *In,int SizeIn)
 {	SoundDRV SD;
 	char *Buff;
 	void (*InitDriver)();
-	memcpy(&SD,In,sizeof(SoundDRV));
+	DgMemCpy(&SD,In,sizeof(SoundDRV));
 	if (SD.Signature!='RDSF' || SD.SizeDrv!=SizeIn) return 0;
 	if ((Buff=(char*) malloc(SD.SizeDrv+0x1f))==NULL) return 0;
 	// ALIGN 32 BYTES
@@ -65,7 +65,7 @@ int  LoadMemSoundDRV(SoundDRV **SndDrv,void *In,int SizeIn)
 	   *SndDrv=(SoundDRV*)&Buff[32-((unsigned int)(Buff)&0x1f)];
 	else
 	   *SndDrv=(SoundDRV*)Buff;
-	memcpy(Buff,In,SD.SizeDrv);
+	DgMemCpy(Buff,In,SD.SizeDrv);
 	InitDriver=(void (*)())(SD.InitDriverPtr+(unsigned int)(*SndDrv));
 	(*SndDrv)->DrvBuffPtr=Buff;
 	InitDriver();
@@ -127,7 +127,7 @@ int  LoadWAV(DVoice **Vc,char *Fname) {
 int  LoadMemWAV(DVoice **Vc,void *In,int SizeIn)
 {	HeadWAV hwav;
 	void *Buff = NULL;
-	memcpy(&hwav,In,sizeof(HeadWAV));
+	DgMemCpy(&hwav,In,sizeof(HeadWAV));
 	if (hwav.Sign!='FFIR' || hwav.SignDATA!='atad' ||
 	    (hwav.BitEchant!=8 && hwav.BitEchant!=16) ) {
 		return 0;
@@ -158,7 +158,7 @@ int  LoadMemWAV(DVoice **Vc,void *In,int SizeIn)
 		free(Buff);
 		return 0;
 	}
-	memcpy(Buff,In+sizeof(HeadWAV),hwav.SizeDATA);
+	DgMemCpy(Buff,In+sizeof(HeadWAV),hwav.SizeDATA);
 	(*Vc)->Ptr=Buff;
 	(*Vc)->Size=hwav.SizeDATA;
 	(*Vc)->Freq=hwav.SamplingSpeed;

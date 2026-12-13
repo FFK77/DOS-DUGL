@@ -68,7 +68,7 @@
 		DEC		ECX
 		LEA		EBP,[EBP+8]
 		JNZ		%%BcClcCtDr2
-		
+
 %endmacro
 ; IN : XP1, YP1, XP2, YP2, EBX: Index dans _TPolyAdFin,	EAX : XP1, ECX : YP1
 ; condition XP1>XP2 && YP1<YP2
@@ -130,7 +130,7 @@
 		PADDD		mm7,mm5  ; + = Addr+XP1
 		PSUBD		mm3,mm6  ; -= (ResH*2)
 		MOVQ		[EBP],mm7
-		
+
 		DEC		ECX
 		LEA		EBP,[EBP+8]
 		JNZ		%%BcClcCtDr2
@@ -695,7 +695,7 @@
 		MOVQ		mm2,[XT1] ; mm2 = XT1, YT1
 		SETL		BL
 		MOV		EBP,[PntInitCPTDbrd+EBX*4] ; Cpt Dbr Y
-		
+
 		;MOVQ		mm5,[PntPlusX] ; mm5 = PntPlusX, PntPlusY
 		MOV		EBX,[YP1]
 		MOVD		mm3,EDX
@@ -827,7 +827,7 @@
 		OR		EAX,EAX
 		SETL		BL
 		MOV		EBP,[PntInitCPTDbrd+EBX*4] ; Cpt Dbr Y
-		
+
 		MOV		EBX,[YP1]
 		MOVD		mm3,EDX
 		MOVD		mm4,EBP
@@ -895,7 +895,7 @@
 		MOV		[YP1],EAX
 		MOV		[YP2],ECX
 		MOVQ		[XT2],mm3 ; save XT2, YT2
-		
+
 		JMP		%%BcClTxtCnt
 %%FinClTxtCnt:
 
@@ -916,7 +916,7 @@
 		MOV		[YT1],ECX
 		MOV		ECX,[EBX+4] ; YP(n-1)
 		MOV		[YP1],ECX
-                
+
 		MOV		EBX,[ESI+EDX*4]
 		MOV		EAX,[EBX+12] ; XT(n-1)
 		MOV		ECX,[EBX+16] ; YT(n-1)
@@ -1096,7 +1096,7 @@
 		CALL		ClipCalcTextCntPRC
 %endmacro
 
-ALIGN 32
+ALIGN 8
 ClipCalcTextCntPRC:
 		@ClipCalcTextCntMM
 		RET
@@ -1113,17 +1113,17 @@ ClipCalcTextCntPRC:
 		AND		EAX,DegMask
 		MOV		[YP1],ECX
 		MOV		[Col1],EAX
-                
+
 		MOV		EBX,[ESI+EDX*4]
 		MOV		EAX,[EBX+20] ; Col(n-1)
 		MOV		ECX,[EBX+4] ; YP(n-1)
 		AND		EAX,DegMask
 		MOV		[YP2],ECX
 		MOV		[Col2],EAX
-		
+
 %%BcClColCnt:	MOVD		mm0,EDX
 		MOVD		mm1,ESI
-		
+
 		MOV		ECX,[YP2]
 		MOV		EBX,[YP1]
 		SUB		ECX,EBX
@@ -1261,7 +1261,7 @@ ClipCalcTextCntPRC:
 		AND		EAX,DegMask
 		MOV		[YP1],ECX
 		MOV		[Col1],EAX
-                
+
 		MOV		EBX,[ESI+EDX*4]
 		MOV		EAX,[EBX+20] ; Col(n-1)
 		MOV		ECX,[EBX+4] ; YP(n-1)
@@ -1396,7 +1396,7 @@ ClipCalcTextCntPRC:
 		CALL		ClipCalcDColCntPRC
 %endmacro
 
-ALIGN 32
+ALIGN 8
 ClipCalcDColCntPRC:
 		@ClipCalcDColCntMM
 		RET

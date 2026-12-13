@@ -903,7 +903,7 @@ void RealSetPalette(int Dbcol, int Nbcol, void *Tcol) {
 			CurPalette[i*4+1]=(((unsigned char*)(Tcol))[j*4+1])>>2; // G
 			CurPalette[i*4+2]=(((unsigned char*)(Tcol))[j*4+2])>>2; // R
 		}
-	} else memcpy(&CurPalette[Dbcol*4],Tcol,Nbcol*4);
+	} else DgMemCpy(&CurPalette[Dbcol*4],Tcol,Nbcol*4);
 
 //        if (CurMode.VModeFlag|VMODE_VGA)
 //        {

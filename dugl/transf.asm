@@ -577,7 +577,7 @@ _Blur16:
 		LEA			EDI,[EDI+2]
 
 		LEA         ECX,[EBX-2]  ; resHz - 2
-ALIGN 32
+ALIGN 8
 .loopMidLines:
 		MOVQ		mm0,[ESI]		; read top row
 		MOVQ		mm1,[ESI+EBX*2] ; read mid row

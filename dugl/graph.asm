@@ -75,7 +75,7 @@ _DgSetCurSurf:
 
 	MMX_RETURN
 
-ALIGN 32
+ALIGN 8
 _DgSetSrcSurf:
 	ARG	SrcS, 4
 		PUSH		EDI
@@ -204,7 +204,7 @@ POLY_FLAG_DBL_SIDED	EQU	0x80000000
 DEL_POLY_FLAG_DBL_SIDED	EQU	0x7FFFFFFF
 
 ;****************************************************************************
-ALIGN 32
+ALIGN 8
 _Poly:
 	ARG	PtrListPt, 4, SSurf, 4, TypePoly, 4, ColPoly, 4
 
@@ -1506,7 +1506,7 @@ POLY_FLAG_DBL_SIDED16		EQU	0x80000000
 DEL_POLY_FLAG_DBL_SIDED16	EQU	0x7FFFFFFF
 
 ;****************************************************************************
-ALIGN 32
+ALIGN 8
 _Poly16:
 	ARG	PtrListPt16, 4, SSurf16, 4, TypePoly16, 4, ColPoly16, 4
 

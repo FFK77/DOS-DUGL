@@ -50,7 +50,7 @@ _GetDFONT:
 
 	MMX_RETURN
 
-ALIGN 32
+ALIGN 8
 _OutText:
 	ARG	Str, 4
 		MOVD		mm0,ESI
@@ -489,7 +489,7 @@ _PosWidthText:
 ; 16bpp *****************************************
 ;------------------------------------------------
 
-ALIGN 32
+ALIGN 8
 _OutText16:
 	ARG	Str16, 4
 		MOVD		mm0,ESI

@@ -65,7 +65,7 @@ bool LoadBMFONT(DBMFONT **resDBMFONT, char *fileDescName, DgSurf *AllCharsSurf) 
 
 	newBMFont->CharsMainSurf = AllCharsSurf;
 	// init BMFONT with dummy
-	memcpy(newBMFont, &dummyDBMFONT, sizeof(DBMFONT));
+	DgMemCpy(newBMFont, &dummyDBMFONT, sizeof(DBMFONT));
 	// set main source DgSurf
 	newBMFont->CharsMainSurf = AllCharsSurf;
 

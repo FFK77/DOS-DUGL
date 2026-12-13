@@ -223,27 +223,8 @@ void DgSetWindowIcone(DgSurf) {
 }
 
 void DgUpdateWindow() {
-/*    SDL_Surface *tmpSDLSurf = surf16bpp;
-    DgSurf *tmpSurf;
-    surfaceW = SDL_GetWindowSurface(DgWindow);
-
-    if (RendSurf->rlfb != 0 && surfaceW != NULL) {
-        SDL_BlitSurface( tmpSDLSurf, NULL, surfaceW, NULL );
-        SDL_UpdateWindowSurface(DgWindow);
-
-        if (enableDoubleBuff) {
-            tmpSurf = RendSurf;
-
-            surf16bpp = surfFront16bpp;
-            RendSurf = RendFrontSurf;
-
-            surfFront16bpp = tmpSDLSurf;
-            RendFrontSurf = tmpSurf;
-        }
-    }*/
+    SurfCopy(&VSurf[0], RendSurf);
 }
-
-
 
 //////////////////////-------------------------------
 

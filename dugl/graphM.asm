@@ -3,7 +3,7 @@
 ; Multi thread safe functions
 
 ; GLOBAL Function****
-GLOBAL	_SurfCopyRaw,_DgMemCpy, _DgStrCpy
+GLOBAL	_SurfCopyRaw,_DgMemCpy, _DgStrCpy, _DgStrCmp
 GLOBAL	_ProtectSetPalette,_ProtectViewSurf, _ProtectSetWindowVBE
 GLOBAL	_ProtectViewSurfWaitVR,_DgWaitVSync,_GetMaxResVSetSurf, _BlndCol16
 GLOBAL  _SensPoly,_ValidSPoly
@@ -106,11 +106,10 @@ _DgStrCpy:
 .Align8Loop:
 		TEST		ESI,0x7
 		JZ		    .CpyMMX
-		MOV			CL,[ESI]
-		JECXZ		.EndStrCpy
-		MOV			[EDI],CL
-		INC			ESI
-		INC			EDI
+		LODSB
+		OR			AL,AL
+		JZ			.EndStrCpy
+		STOSB
 		JMP			SHORT .Align8Loop
 
 .CpyMMX:
@@ -132,14 +131,16 @@ _DgStrCpy:
 		JMP			SHORT .CpyMMX
 
 .Last4Bytes:
-		MOV			DX,[ESI]
+		PSRLQ		mm0,32
+		MOVD		EDX,mm0
+		MOVD		ECX,mm0
 		OR			DL,DL
-		MOV			CL,[ESI+2]
 		JZ			SHORT .EndStrCpy
 		MOV			[EDI],DL
 		OR			DH,DH
 		LEA			EDI,[EDI+1]
 		JZ			SHORT .EndStrCpy
+		SHR			ECX,16
 		MOV			[EDI],DH
 		OR			CL,CL
 		LEA			EDI,[EDI+1]
@@ -150,9 +151,11 @@ _DgStrCpy:
 		JMP			SHORT .EndStrCpy
 
 .Last8Bytes:
-		MOV			DX,[ESI+4]
-		MOV			CL,[ESI+6]
+		MOVQ		mm1,mm0
 		MOVD		[EDI],mm0 ; write first 4 chars, as they are fine
+		PSRLQ		mm1,32
+		MOVD		EDX,mm1
+		MOVD		ECX,mm1
 		OR			DL,DL
 		LEA			EDI,[EDI+4]
 		JZ			SHORT .EndStrCpy
@@ -160,6 +163,7 @@ _DgStrCpy:
 		OR			DH,DH
 		LEA			EDI,[EDI+1]
 		JZ			SHORT .EndStrCpy
+		SHR			ECX,16
 		MOV			[EDI],DH
 		OR			CL,CL
 		LEA			EDI,[EDI+1]
@@ -174,9 +178,85 @@ _DgStrCpy:
 
     MMX_RETURN
 
+ALIGN 8
+_DgStrCmp:
+    ARG	S1CmpStrP, 4, S2CmpStrP, 4
+		PUSH		EDI
+		PUSH	    ESI
 
+		MOV		    ESI,[EBP+S1CmpStrP]
+		MOV		    EDI,[EBP+S2CmpStrP]
 
-ALIGN 32
+.Align8CmpLoop:
+		TEST		ESI,0x7
+		JZ		    SHORT .CmpMMXLoop
+		MOVZX		EAX,BYTE [ESI]
+		MOVZX		EDX,BYTE [EDI]
+		MOV			ECX,EAX
+		LEA			ESI,[ESI+1]
+		SUB			EAX,EDX
+		JECXZ		.EndStrCmp
+		JNZ			SHORT .EndStrCmp
+		OR			EDX,EDX
+		LEA			EDI,[EDI+1]
+		JZ			SHORT .EndStrCmp
+		JMP			SHORT .Align8CmpLoop
+
+.CmpMMXLoop:
+		MOVQ		mm0,[ESI]
+		MOVQ		mm7,[EDI]
+		MOVQ		mm6,mm0
+		MOVQ		mm5,mm0
+		PSUBSB		mm6,mm7
+		PSUBSB		mm5,mm7
+		PSRLQ		mm6,32
+		MOVD		EDX,mm5 ; low 4 chars (s1-s2)
+		MOVD		ECX,mm6 ; high 4 chars (s1-s2)
+		OR			EDX,EDX
+		JNZ			SHORT .CmpLow4Bytes
+		OR			ECX,ECX
+		JNZ			SHORT .CmpHigh4Bytes
+		; every thing equal, check if there is an endian zero byte
+		; check only source as it's equal to dest
+		PXOR		mm1,mm1
+		PXOR		mm2,mm2
+		PCMPEQB		mm1,mm0
+		PCMPEQB		mm2,mm0
+		PSRLQ		mm1,32
+		MOVD		EDX,mm2 ; low 4 chars (s1-s2)
+		MOVD		ECX,mm1 ; high 4 chars (s1-s2)
+		OR			EDX,EDX
+		LEA			EAX,[EAX-EAX] ; set result to equal
+		JNZ			SHORT .EndStrCmp
+		OR			ECX,ECX
+		LEA			EDI,[EDI+8]
+		JNZ			SHORT .EndStrCmp
+		LEA			ESI,[ESI+8]
+		JMP			SHORT .CmpMMXLoop
+
+.CmpHigh4Bytes:
+		MOV			EDX,ECX
+.CmpLow4Bytes:
+		MOVSX		EAX,DL
+		OR			EAX,EAX
+		JNZ			SHORT .EndStrCmp
+		MOVSX		EAX,DH
+		OR			EAX,EAX
+		JNZ			SHORT .EndStrCmp
+		SHR			EDX,16
+		MOVSX		EAX,DL
+		OR			EAX,EAX
+		JNZ			SHORT .EndStrCmp
+		MOVSX		EAX,DH
+
+.EndStrCmp:
+
+		POP		    ESI
+		POP		    EDI
+
+    MMX_RETURN
+
+ALIGN 8
 _DgMemCpy:
     ARG	PMemCDst, 4, PMemCSrc, 4, PMemCSize, 4
 		PUSH	    ESI
@@ -187,7 +267,7 @@ _DgMemCpy:
 		MOV		    EBP,[EBP+PMemCSize]
         JMP         _SurfCopyRaw.DoMemCpy
 
-ALIGN 32
+ALIGN 8
 _SurfCopyRaw:
 	ARG	PDstSrf, 4, PSrcSrf, 4
 		PUSH	    ESI

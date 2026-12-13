@@ -32,7 +32,7 @@ DegMask		EQU		0x3f
 %endmacro
 
 ;******* POLYTYPE = SOLID
-ALIGN 32
+ALIGN 8
 InFillSOLID:
 		MOV       	EAX,[clr] ; rempli le polygone avec clr
 		MOV			EBX,[DebYPoly]	; -
@@ -59,7 +59,7 @@ InFillSOLID:
 
 	@FILLRET
 
-ALIGN 32
+ALIGN 8
 ClipFillSOLID:
 		MOV		EAX,[clr] ; rempli le polygone avec clr
 		MOV		AH,AL
@@ -110,7 +110,7 @@ ClipFillSOLID:
 	@FILLRET
 
 ;******* POLYTYPE = TEXT
-ALIGN 32
+ALIGN 8
 InFillTEXT:
 		@InCalcTextCnt
 		MOV		ESI,[SSSurf] ; sauvegarde la surf Source
@@ -148,7 +148,7 @@ InFillTEXT:
 
 	@FILLRET
 
-ALIGN 32
+ALIGN 8
 ClipFillTEXT:
                 @ClipCalcTextCnt
 		MOV		ESI,[SSSurf] ; sauvegarde la surf Source
@@ -223,7 +223,7 @@ ClipFillTEXT:
 	@FILLRET
 
 ;******* POLYTYPE = MASK_TEXT
-ALIGN 32
+ALIGN 8
 InFillMASK_TEXT:
 		@InCalcTextCnt
 		MOV		ESI,[SSSurf] ; sauvegarde la surf Source
@@ -261,7 +261,7 @@ InFillMASK_TEXT:
 
 	@FILLRET
 
-ALIGN 32
+ALIGN 8
 ClipFillMASK_TEXT:
                 @ClipCalcTextCnt
 		MOV		ESI,[SSSurf] ; sauvegarde la surf Source
@@ -335,7 +335,7 @@ ClipFillMASK_TEXT:
 	@FILLRET
 
 ;******* POLYTYPE = FLAT_DEG
-ALIGN 32
+ALIGN 8
 InFillFLAT_DEG:
 		MOV		ESI,[PPtrListPt]
 		MOV		EDX,[clr]
@@ -352,7 +352,7 @@ InFillFLAT_DEG:
 
 	@FILLRET
 
-ALIGN 32
+ALIGN 8
 ClipFillFLAT_DEG:
 		MOV		ESI,[PPtrListPt]
 		MOV		EDX,[clr]
@@ -372,7 +372,7 @@ ClipFillFLAT_DEG:
 ;******* POLYTYPE = DEG
 ;EAX;charge,EBX;l,;ECX;cpt hz,;EDX;l,;ESI;ptrTbDegCol,;EDI;Dest;EBP; l
 
-ALIGN 32
+ALIGN 8
 InFillDEG:
 		@InCalcDColCnt
 		MOV		ESI,[clr]
@@ -406,7 +406,7 @@ InFillDEG:
 
 	@FILLRET
 
-ALIGN 32
+ALIGN 8
 ClipFillDEG:
 		@ClipCalcDColCnt
 
@@ -481,7 +481,7 @@ ClipFillDEG:
 	@FILLRET
 
 ;******* POLYTYPE = FLAT_DEG_TEXT
-ALIGN 32
+ALIGN 8
 InFillFLAT_DEG_TEXT:
 		@InCalcTextCnt
 
@@ -527,7 +527,7 @@ InFillFLAT_DEG_TEXT:
 
 	@FILLRET
 
-ALIGN 32
+ALIGN 8
 ClipFillFLAT_DEG_TEXT:
                 @ClipCalcTextCnt
 		MOV		EDI,[PPtrListPt]  ; *
@@ -610,7 +610,7 @@ ClipFillFLAT_DEG_TEXT:
 
 
 ;******* POLYTYPE = MASK_FLAT_DEG_TEXT
-ALIGN 32
+ALIGN 8
 InFillMASK_FLAT_DEG_TEXT:
 		@InCalcTextCnt
 
@@ -658,7 +658,7 @@ InFillMASK_FLAT_DEG_TEXT:
 	@FILLRET
 
 
-ALIGN 32
+ALIGN 8
 ClipFillMASK_FLAT_DEG_TEXT:
                 @ClipCalcTextCnt
 		MOV		EDI,[PPtrListPt]  ; *
@@ -741,7 +741,7 @@ ClipFillMASK_FLAT_DEG_TEXT:
 
 
 ;******* POLYTYPE = DEG_TEXT
-ALIGN 32
+ALIGN 8
 InFillDEG_TEXT:
 		@InCalcTextCnt
 		@InCalcDColCnt
@@ -788,7 +788,7 @@ InFillDEG_TEXT:
 
 	@FILLRET
 
-ALIGN 32
+ALIGN 8
 ClipFillDEG_TEXT:
                 @ClipCalcTextCnt
 		@ClipCalcDColCnt
@@ -871,7 +871,7 @@ ClipFillDEG_TEXT:
 
 
 ;******* POLYTYPE = MASK_DEG_TEXT
-ALIGN 32
+ALIGN 8
 InFillMASK_DEG_TEXT:
 		@InCalcTextCnt
 		@InCalcDColCnt
@@ -918,7 +918,7 @@ InFillMASK_DEG_TEXT:
 
 	@FILLRET
 
-ALIGN 32
+ALIGN 8
 ClipFillMASK_DEG_TEXT:
                 @ClipCalcTextCnt
 		@ClipCalcDColCnt
@@ -1000,7 +1000,7 @@ ClipFillMASK_DEG_TEXT:
 	@FILLRET
 
 ;******* POLYTYPE = EFF_FDEG
-ALIGN 32
+ALIGN 8
 InFillEFF_FDEG:
 		MOV		EDI,[PPtrListPt]  ; *
 		MOV		EBX,[DebYPoly] ; -
@@ -1032,7 +1032,7 @@ InFillEFF_FDEG:
 
 	@FILLRET
 
-ALIGN 32
+ALIGN 8
 ClipFillEFF_FDEG:
 		MOV		EDI,[PPtrListPt]  ; *
 		MOV		ECX,[EDI]	  ; *
@@ -1105,7 +1105,7 @@ ClipFillEFF_FDEG:
 
 
 ;******* POLYTYPE = EFF_DEG
-ALIGN 32
+ALIGN 8
 InFillEFF_DEG:
 		@InCalcDColCnt
 
@@ -1134,7 +1134,7 @@ InFillEFF_DEG:
 
 	@FILLRET
 
-ALIGN 32
+ALIGN 8
 ClipFillEFF_DEG:
 		@ClipCalcDColCnt
 
@@ -1202,7 +1202,7 @@ ClipFillEFF_DEG:
 	@FILLRET
 
 ;******* POLYTYPE = EFF_COLCONV
-ALIGN 32
+ALIGN 8
 InFillEFF_COLCONV:
 		MOV		EDI,[_PtrTbColConv] ; *
 		MOV		EBX,[DebYPoly] ; -
@@ -1234,7 +1234,7 @@ InFillEFF_COLCONV:
 
 	@FILLRET
 
-ALIGN 32
+ALIGN 8
 ClipFillEFF_COLCONV:
 		MOV		EDI,[_PtrTbColConv]  ; *
 		MOV		EBP,[FinYPoly]

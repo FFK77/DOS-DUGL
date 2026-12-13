@@ -173,6 +173,7 @@ void BlurSurf16(DgSurf *S16Dst, DgSurf *S16Src); // use Blur16
 // -----------------------
 void DgMemCpy(void *dst, void *src, unsigned int sizeCopy);
 char *DgStrCpy(char *dst, char *src);
+int  DgStrCmp(char *s1, char *s2);
 void SurfCopy(DgSurf *Sdst, DgSurf *Ssrc); // the only function that handle copying to screen VRAM (DOS specific)
 void SurfCopyRaw(DgSurf *Sdst, DgSurf *Ssrc);
 void SurfCopyBlnd16(DgSurf *S16Dst, DgSurf *S16Src,int colBlnd);

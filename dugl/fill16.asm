@@ -8,7 +8,7 @@ dummyFill16:
 
 
 ;******* POLYTYPE = SOLID
-ALIGN 32
+ALIGN 8
 InFillSOLID16:
 		MOVD       	mm0,[clr] ; mm0 = clr16 | - | - | -
 		MOV			EBX,[DebYPoly]	; -
@@ -36,7 +36,7 @@ InFillSOLID16:
 	@FILLRET16
 
 
-ALIGN 32
+ALIGN 8
 ClipFillSOLID16:
 		MOV		EBP,[FinYPoly]
 		MOV		EBX,[DebYPoly]
@@ -87,7 +87,7 @@ ClipFillSOLID16:
 	@FILLRET16
 
 ;******* POLYTYPE = TEXT
-ALIGN 32
+ALIGN 8
 
 InFillTEXT16:
 		@InCalcTextCnt
@@ -128,7 +128,7 @@ InFillTEXT16:
 
 	@FILLRET16
 
-ALIGN 32
+ALIGN 8
 ClipFillTEXT16:
 		@ClipCalcTextCnt
 		MOV			ESI,[SSSurf] ; sauvegarde la surf Source
@@ -203,7 +203,7 @@ ClipFillTEXT16:
 
 
 		;******* POLYTYPE = MASK_TEXT
-ALIGN 32
+ALIGN 8
 InFillMASK_TEXT16:
 		@InCalcTextCnt
 		MOV		ESI,[SSSurf] ; sauvegarde la surf Source
@@ -242,7 +242,7 @@ InFillMASK_TEXT16:
 
 	@FILLRET16
 
-ALIGN 32
+ALIGN 8
 ClipFillMASK_TEXT16:
                 @ClipCalcTextCnt
 		MOV		ESI,[SSSurf] ; sauvegarde la surf Source
@@ -316,7 +316,7 @@ ClipFillMASK_TEXT16:
 
 ; POLY TYPE : RGB16
 
-ALIGN 32
+ALIGN 8
 InFillRGB16:
 		@InCalcRGB_Cnt16
 
@@ -348,7 +348,7 @@ InFillRGB16:
 	@FILLRET16
 
 
-ALIGN 32
+ALIGN 8
 ClipFillRGB16:
 		@ClipCalcRGB_Cnt16
 
@@ -419,7 +419,7 @@ ClipFillRGB16:
 
 
 ;******* POLYTYPE = SOLID_BLND
-ALIGN 32
+ALIGN 8
 InFillSOLID_BLND16:
 ; prepare blending
 		MOV       	EAX,[clr] ;
@@ -478,7 +478,7 @@ InFillSOLID_BLND16:
 	@FILLRET16
 
 
-ALIGN 32
+ALIGN 8
 ClipFillSOLID_BLND16:
 		MOV       	EAX,[clr] ;
 		MOV       	EBX,EAX ;
@@ -562,7 +562,7 @@ ClipFillSOLID_BLND16:
 	@FILLRET16
 
 ;******* POLYTYPE = TEXT_BLND
-ALIGN 32
+ALIGN 8
 InFillTEXT_BLND16:
 ; prepare blending
 		MOV       	EAX,[clr] ;
@@ -644,7 +644,7 @@ InFillTEXT_BLND16:
 
 	@FILLRET16
 
-ALIGN 32
+ALIGN 8
 ClipFillTEXT_BLND16:
 		@ClipCalcTextCnt
 ; prepare blending
@@ -756,7 +756,7 @@ ClipFillTEXT_BLND16:
 
 
 		;******* POLYTYPE = MASK_TEXT_BLND
-ALIGN 32
+ALIGN 8
 InFillMASK_TEXT_BLND16:
 ; prepare blending
 		MOV       	EAX,[clr] ;
@@ -838,7 +838,7 @@ InFillMASK_TEXT_BLND16:
 	@FILLRET16
 
 
-ALIGN 32
+ALIGN 8
 ClipFillMASK_TEXT_BLND16:
                 @ClipCalcTextCnt
 ; prepare blending
@@ -951,7 +951,7 @@ ClipFillMASK_TEXT_BLND16:
 
 ;******* POLYTYPE = TEXT_TRANS
 
-ALIGN 32
+ALIGN 8
 InFillTEXT_TRANS16:
         AND         DWORD [clr],BYTE BlendMask ;
 		MOV			EDI,_SrcSurf
@@ -1006,7 +1006,7 @@ InFillTEXT_TRANS16:
 .End:
     @FILLRET16
 
-ALIGN 32
+ALIGN 8
 ClipFillTEXT_TRANS16:
         AND         DWORD [clr],BYTE BlendMask ;
 		MOV			EDI,_SrcSurf
@@ -1100,7 +1100,7 @@ ClipFillTEXT_TRANS16:
     @FILLRET16
 
 ;******* POLYTYPE = MASK_TEXT_TRANS
-ALIGN 32
+ALIGN 8
 InFillMASK_TEXT_TRANS16:
 
         AND         DWORD [clr],BYTE BlendMask ;
@@ -1161,7 +1161,7 @@ InFillMASK_TEXT_TRANS16:
     @FILLRET16
 
 
-ALIGN 32
+ALIGN 8
 ClipFillMASK_TEXT_TRANS16:
         AND         DWORD [clr],BYTE BlendMask ;
 		MOV			EDI,_SrcSurf

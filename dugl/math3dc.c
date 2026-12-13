@@ -582,12 +582,12 @@ void ClipDVEC4Array(DVEC4 *vec4Array, int count, DVEC4 *vec4_min, DVEC4 *vec4_ma
 }
 
 void CopyDVEC4(void *vec4ArrayDst, void *vec4ArraySrc, int count) {
-    memcpy(vec4ArrayDst, vec4ArraySrc, sizeof(DVEC4)*count);
+    DgMemCpy(vec4ArrayDst, vec4ArraySrc, sizeof(DVEC4)*count);
 }
 
 void StoreDVEC4(void *vec4ArrayDst, void *vec4ElemSrc, int count) {
     for (int i=0; i < count; i++) {
-        memcpy(&((DVEC4*)vec4ArrayDst)[i], vec4ElemSrc, sizeof(DVEC4));
+        DgMemCpy(&((DVEC4*)vec4ArrayDst)[i], vec4ElemSrc, sizeof(DVEC4));
     }
 }
 

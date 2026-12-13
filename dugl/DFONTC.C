@@ -20,7 +20,7 @@ int  LoadMemDFONT(DFONT *F,void *In,int SizeIn)
 	int i,Size;
 	void *Buff;
 	if (SizeIn<sizeof(HeadCHR)) return 0;
-	memcpy(&hchr,In,sizeof(HeadCHR));
+	DgMemCpy(&hchr,In,sizeof(HeadCHR));
 	if (hchr.Sign!='RHCF') return 0;
 	for (Size=0,i=1;i<256;i++)
 	   Size+=((hchr.C[i].Lg<=32)?1:2)*hchr.C[i].Ht*4;
@@ -28,8 +28,8 @@ int  LoadMemDFONT(DFONT *F,void *In,int SizeIn)
 	if ((hchr.PtrBuff+hchr.SizeDataCar)<SizeIn) return 0;
 	if ((Buff=malloc(hchr.SizeDataCar+2048))==NULL) return 0;
 	for (i=1;i<256;i++) hchr.C[i].DatCar+=(int)(Buff+2048);
-	memcpy(Buff,&hchr.C[0],2048);
-	memcpy(Buff+2048,In+hchr.PtrBuff,hchr.SizeDataCar);
+	DgMemCpy(Buff,&hchr.C[0],2048);
+	DgMemCpy(Buff+2048,In+hchr.PtrBuff,hchr.SizeDataCar);
 	F->FntPtr=(int)Buff;
 	F->FntHaut=F->FntDistLgn=hchr.MaxHautFnt;
 	F->FntLowPos=hchr.MinPlusLgn;   F->FntHighPos=hchr.MaxHautLgn;
@@ -52,7 +52,7 @@ int LoadDFONT(DFONT *F,const char *FName)
 	if ((Buff=malloc(hchr.SizeDataCar+2048))==NULL)
 	  { fclose(InCHR); return 0; }
 	for (i=1;i<256;i++) hchr.C[i].DatCar+=(int)(Buff+2048);
-	memcpy(Buff,&hchr.C[0],2048);
+	DgMemCpy(Buff,&hchr.C[0],2048);
 	fseek(InCHR,hchr.PtrBuff,SEEK_SET);
 	if (fread(Buff+2048,hchr.SizeDataCar,1,InCHR)<1)
 	  { free(Buff); fclose(InCHR); return 0; }

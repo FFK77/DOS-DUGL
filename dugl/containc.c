@@ -262,7 +262,7 @@ char *strdupDSTRDic(DSTRDic *ptr, char *s) {
     char *p;
     p = (char *) mallocDSTRDic(ptr, (size_t)(slen+1));
     if (p != NULL) {
-        memcpy(p, s, slen);
+        DgMemCpy(p, s, slen);
         p[slen] = '\0';
     }
     return p;
@@ -301,7 +301,7 @@ bool InsertDSTRDic(DSTRDic *ptr, char *key, void *value, bool update) {
 bool InsertDumpValDSTRDic(DSTRDic *ptr, char *key, void *value, size_t sizeVal, bool update) {
     void *dumpVal = mallocDSTRDic(ptr, sizeVal);
     if (dumpVal != NULL) {
-        memcpy(dumpVal, value, sizeVal);
+        DgMemCpy(dumpVal, value, sizeVal);
         return InsertDSTRDic(ptr, key, dumpVal, update);
     }
     return false;
@@ -310,7 +310,7 @@ bool InsertDumpValDSTRDic(DSTRDic *ptr, char *key, void *value, size_t sizeVal, 
 bool InsertAlignDumpValDSTRDic(DSTRDic *ptr, char *key, void *value, size_t sizeVal, bool update, unsigned int align) {
     void *dumpVal = mallocAlignedDSTRDic(ptr, sizeVal, align);
     if (dumpVal != NULL) {
-        memcpy(dumpVal, value, sizeVal);
+        DgMemCpy(dumpVal, value, sizeVal);
         return InsertDSTRDic(ptr, key, dumpVal, update);
     }
     return false;
@@ -347,7 +347,7 @@ DSplitString * CreateStrDSplitString(unsigned int maxStrSplitsCount, const char 
         splitString = (DSplitString *)allBuff;
         splitString->globStr = &allBuff[sizeof(DSplitString)];
         if (str != NULL) {
-            memcpy(splitString->globStr, str, lenStr);
+            DgMemCpy(splitString->globStr, str, lenStr);
             splitString->globStr[lenStr] = '\0';
             splitString->globLen = lenStr;
         } else {
@@ -370,7 +370,7 @@ int splitDSplitString(DSplitString *splitString, const char *str, char delim, bo
         splitString->globLen = strlen(str);
         if (splitString->globLen > splitString->maxGlobLength)
             splitString->globLen = splitString->maxGlobLength;
-        memcpy(splitString->globStr, str, splitString->globLen);
+        DgMemCpy(splitString->globStr, str, splitString->globLen);
         splitString->globStr[splitString->globLen] = '\0';
     }
     splitString->countStrings = 0;
@@ -413,7 +413,7 @@ int splitMultiDelimDSplitString(DSplitString *splitString, const char *str, bool
         splitString->globLen = strlen(str);
         if (splitString->globLen > splitString->maxGlobLength)
             splitString->globLen = splitString->maxGlobLength;
-        memcpy(splitString->globStr, str, splitString->globLen);
+        DgMemCpy(splitString->globStr, str, splitString->globLen);
         splitString->globStr[splitString->globLen] = '\0';
     }
     splitString->countStrings = 0;
@@ -468,7 +468,7 @@ void TrimGlobStringDSplitString(DSplitString *splitString) {
             splitString->globLen = 0;
         } else {
             splitString->globLen -= sdx;
-            memcpy(splitString->globStr, &splitString->globStr[sdx], splitString->globLen);
+            DgMemCpy(splitString->globStr, &splitString->globStr[sdx], splitString->globLen);
         }
     }
 }
@@ -731,7 +731,7 @@ unsigned int GetBytesDFileBuffer(DFileBuffer *fbuff, void *buff, unsigned int by
     while (remainBytesToGet > 0) {
         // last block
         if (remainBytesToGet <= fbuff->m_bytesInBuff) {
-            memcpy(&cbuff[bytesCopied], &fbuff->m_buffRead[fbuff->m_curPos], remainBytesToGet);
+            DgMemCpy(&cbuff[bytesCopied], &fbuff->m_buffRead[fbuff->m_curPos], remainBytesToGet);
             fbuff->m_curPos += remainBytesToGet;
             fbuff->m_bytesInBuff -= remainBytesToGet;
             if (fbuff->m_bytesInBuff == 0) {
@@ -740,7 +740,7 @@ unsigned int GetBytesDFileBuffer(DFileBuffer *fbuff, void *buff, unsigned int by
             }
             return bytesToGet; // success to get all bytes !!
         } else { // get all available bytes and try to get more
-            memcpy(&cbuff[bytesCopied], &fbuff->m_buffRead[fbuff->m_curPos], fbuff->m_bytesInBuff);
+            DgMemCpy(&cbuff[bytesCopied], &fbuff->m_buffRead[fbuff->m_curPos], fbuff->m_bytesInBuff);
             remainBytesToGet -= fbuff->m_bytesInBuff;
             bytesCopied += fbuff->m_bytesInBuff;
             // not the last chunk, try to read more
@@ -785,7 +785,7 @@ unsigned int GetLineDFileBuffer(DFileBuffer *fbuff, char *line, unsigned int max
             fbuff->m_bytesInBuff--;
             // read next chunk if required and copy
             if (fbuff->m_bytesInBuff < 1) {
-                memcpy(&line[bytesCopied], &fbuff->m_buffRead[startPos], sizeLine - bytesCopied);
+                DgMemCpy(&line[bytesCopied], &fbuff->m_buffRead[startPos], sizeLine - bytesCopied);
                 bytesCopied += sizeLine;
                 ReadChunkDFileBuffer(fbuff);
             }
@@ -803,7 +803,7 @@ unsigned int GetLineDFileBuffer(DFileBuffer *fbuff, char *line, unsigned int max
             fbuff->m_curPos++;
             fbuff->m_bytesInBuff--;
         } else if (fbuff->m_bytesInBuff == 1) {
-            memcpy(&line[bytesCopied], &fbuff->m_buffRead[startPos], sizeLine - bytesCopied);
+            DgMemCpy(&line[bytesCopied], &fbuff->m_buffRead[startPos], sizeLine - bytesCopied);
             bytesCopied = sizeLine;
             startPos = 0;
             if (!fbuff->m_EOF) {
@@ -816,7 +816,7 @@ unsigned int GetLineDFileBuffer(DFileBuffer *fbuff, char *line, unsigned int max
         }
     }
     if (bytesCopied < sizeLine)
-        memcpy(&line[bytesCopied], &fbuff->m_buffRead[startPos], sizeLine - bytesCopied);
+        DgMemCpy(&line[bytesCopied], &fbuff->m_buffRead[startPos], sizeLine - bytesCopied);
     line[sizeLine] = 0;
     // read next possible chunk if buff is emty
     if (fbuff->m_bytesInBuff == 0) {

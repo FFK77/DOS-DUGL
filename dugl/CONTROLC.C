@@ -70,11 +70,11 @@ int  LoadMemKbMAP(KbMAP **KMap,void *In,int SizeIn)
 	int i;
 	unsigned int Buff;
 
-	memcpy(&KM,In,sizeof(KbMAP));
+	DgMemCpy(&KM,In,sizeof(KbMAP));
 	if (KM.Sign!='PAMK' || KM.SizeKbMap!=(SizeIn-sizeof(KbMAP))) return 0;
 	if ((*KMap=(KbMAP*)malloc(KM.SizeKbMap+sizeof(KbMAP)))==NULL) return 0;
 	Buff=(unsigned int)(*KMap);
-	memcpy(*KMap,In,KM.SizeKbMap+sizeof(KbMAP));
+	DgMemCpy(*KMap,In,KM.SizeKbMap+sizeof(KbMAP));
 
 	// Ajuste les pointeur
 	(*KMap)->KbMapPtr=(void*)((unsigned int)((*KMap)->KbMapPtr)+Buff);

@@ -1,7 +1,7 @@
 ;******************
 ; 16bpp SUPPORT !!!
 ;******************
-ALIGN 32
+ALIGN 8
 _line16:
 	ARG   	LX16P1, 4, LY16P1, 4, LX16P2, 4, LY16P2, 4, lnCol16, 4
 
@@ -22,7 +22,7 @@ _line16:
 		MOV		[clr],ECX
 		JMP		SHORT _Line16.DoLine16
 
-ALIGN 32
+ALIGN 8
 _Line16:
 	ARG   	Ptr16P1, 4, Ptr16P2, 4, Col16, 4
 
@@ -377,7 +377,7 @@ ALIGN 4
 
 	MMX_RETURN
 
-ALIGN 32
+ALIGN 8
 _linemap16:
 	ARG   	LMX16P1, 4, LMY16P1, 4, LMX16P2, 4, LMY16P2, 4, lnMCol16, 4, LM16Map, 4
 
@@ -400,7 +400,7 @@ _linemap16:
 		MOV		[Plus2],EDI
 		JMP		SHORT _LineMap16.DoLine16
 
-ALIGN 32
+ALIGN 8
 _LineMap16:
 	ARG   	Map16PtrP1, 4, Map16PtrP2, 4, Map16Col, 4, Line16Map, 4
 
@@ -779,7 +779,7 @@ ALIGN 4
 	MMX_RETURN
 
 
-ALIGN 32
+ALIGN 8
 _lineblnd16:
 	ARG   	LBX16P1, 4, LBY16P1, 4, LBX16P2, 4, LBY16P2, 4, lnBCol16, 4
 
@@ -800,7 +800,7 @@ _lineblnd16:
 		;OV		[clr],ESI
 		JMP		SHORT _LineBlnd16.DoLine16
 
-ALIGN 32
+ALIGN 8
 _LineBlnd16:
 	ARG   	PBlnd16P1, 4, PBlnd16P2, 4, BlndCol16, 4
 
@@ -1213,7 +1213,7 @@ ALIGN 4
     MMX_RETURN
 
 
-ALIGN 32
+ALIGN 8
 _linemapblnd16:
 	ARG   	LMBX16P1, 4, LMBY16P1, 4, LMBX16P2, 4, LMBY16P2, 4, lnMBCol16, 4, LMB16Map, 4
 
@@ -1236,7 +1236,7 @@ _linemapblnd16:
 		MOV		[Plus2],ECX
 		JMP		SHORT _LineMapBlnd16.DoLine16
 
-ALIGN 32
+ALIGN 8
 _LineMapBlnd16:
 	ARG   	MapB16PtrP1, 4, MapB16PtrP2, 4, MapB16Col, 4, LineB16Map, 4
 

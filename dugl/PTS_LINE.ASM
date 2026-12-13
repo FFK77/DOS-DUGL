@@ -82,7 +82,7 @@
 
 ;****************************************************************************
 ;****************************************************************************
-ALIGN 32
+ALIGN 8
 _PutMaskSurf:
 	ARG	MSSN, 4, MXPSN, 4, MYPSN, 4, MPSType, 4
 		PUSH		EBX
@@ -432,7 +432,7 @@ ALIGN 4
 		JMP			.IBcPutSurf
 
 
-ALIGN 32
+ALIGN 8
 _PutSurf:
 	ARG	SSN, 4, XPSN, 4, YPSN, 4, PSType, 4
 		PUSH		EBX
@@ -760,7 +760,7 @@ ALIGN 4
 
 
 
-ALIGN 32
+ALIGN 8
 _line:
 	ARG   	LXP1, 4, LYP1, 4, LXP2, 4, LYP2, 4, lnCol, 4
 
@@ -782,7 +782,7 @@ _line:
 		JMP		SHORT _Line.DoLine
 
 
-ALIGN 32
+ALIGN 8
 _Line:
 	ARG   	PtrP1, 4, PtrP2, 4, Col, 4
 
@@ -1144,7 +1144,7 @@ ALIGN 4
 
 	MMX_RETURN
 
-ALIGN 32
+ALIGN 8
 _linemap:
 	ARG   	LMXP1, 4, LMYP1, 4, LMXP2, 4, LMYP2, 4, lnMCol, 4, LMMap, 4
 
@@ -1167,7 +1167,7 @@ _linemap:
 		MOV		[Plus2],EDX
 		JMP		SHORT _LineMap.DoLine
 
-ALIGN 32
+ALIGN 8
 _LineMap:
 	ARG   	MapPtrP1, 4, MapPtrP2, 4, MapCol, 4, LineMap, 4
 

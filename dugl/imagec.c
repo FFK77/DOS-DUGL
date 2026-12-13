@@ -20,11 +20,11 @@ int  LoadMemPCX(DgSurf **S,void *In,void *PalBGR1024,int SizeIn)
 	char PalRGB[768];
 	int ResHz,ResVt,i;
 
-    memcpy(&hpcx,In,sizeof(HeadPCX));
+    DgMemCpy(&hpcx,In,sizeof(HeadPCX));
 	if (hpcx.Sign!=0xa || hpcx.Ver<5 || hpcx.BitPixel!=8) return 0;
 	ResHz=hpcx.X2-hpcx.X1+1;
 	ResVt=hpcx.Y2-hpcx.Y1+1;
-	memcpy(&PalRGB,&((char*)(In))[SizeIn-768],768);
+	DgMemCpy(&PalRGB,&((char*)(In))[SizeIn-768],768);
 	for (i=0;i<256;i++) {
 	   ((char*)(PalBGR1024))[i*4]=PalRGB[i*3+2];
 	   ((char*)(PalBGR1024))[i*4+1]=PalRGB[i*3+1];
@@ -106,7 +106,7 @@ int  SavePCX(DgSurf *S,const char *Fname,void *PalBGR1024)
 	hpcx.OctLgImg=S->ResH;
 	hpcx.resv=0;
 	for (i=0;i<54;i++) hpcx.resv2[i]=0;
-	memcpy(&hpcx.Pal,&PalRGB,48);
+	DgMemCpy(&hpcx.Pal,&PalRGB,48);
 
 	i=SizeOutRLE((void*)(S->rlfb),S->SizeSurf,S->ResH);
 	hpcx.Comp=1;
@@ -144,15 +144,15 @@ int  SaveMemPCX(DgSurf *S,void *Out,void *PalBGR1024) {
 	hpcx.OctLgImg=S->ResH;
 	hpcx.resv=0;
 	for (i=0;i<54;i++) hpcx.resv2[i]=0;
-	memcpy(&hpcx.Pal,&PalRGB,48);
+	DgMemCpy(&hpcx.Pal,&PalRGB,48);
 	i=SizeOutRLE((void*)(S->rlfb),S->SizeSurf,S->ResH);
 	hpcx.Comp=1;
-	memcpy(Out,&hpcx,(PtrOut=sizeof(HeadPCX)));
+	DgMemCpy(Out,&hpcx,(PtrOut=sizeof(HeadPCX)));
 	OutRLE(Out+PtrOut,(void*)(S->rlfb),S->SizeSurf,S->ResH);
 	PtrOut+=i;
 	((char*)(Out+PtrOut))[i]=0xc;
 	PtrOut++;
-	memcpy(Out+PtrOut,&PalRGB,768);
+	DgMemCpy(Out+PtrOut,&PalRGB,768);
 	return 1;
 }
 
@@ -172,26 +172,26 @@ int  LoadMemGIF(DgSurf **S,void *In,void *PalBGR1024,int SizeIn) {
 	int OldCurInGIF,CurInGIF,ResHz,ResVt,i;
 
 	if (SizeIn<sizeof(HeadGIF)) return 0;
-	memcpy(&hgif,In,sizeof(HeadGIF));
+	DgMemCpy(&hgif,In,sizeof(HeadGIF));
 	CurInGIF=sizeof(HeadGIF);
 	if (hgif.Sign!='8FIG' || (hgif.IndicRes&7)!=7) return 0;
 	if ((sizeof(HeadGIF)+768)>SizeIn) return 0;
 	if (hgif.IndicRes&128) {
-           memcpy(&PalRGB,In+CurInGIF,768);
+           DgMemCpy(&PalRGB,In+CurInGIF,768);
            CurInGIF+=768;
 	}
 	for (;;) {
-	   memcpy(&ExtBGif,In+CurInGIF,sizeof(ExtBlock));
+	   DgMemCpy(&ExtBGif,In+CurInGIF,sizeof(ExtBlock));
 	   if (ExtBGif.SignExt!='!') break;
 	   CurInGIF+=sizeof(ExtBlock);
 	   SizeExt=ExtBGif.Size;
 	   for (;;) {
               if ((CurInGIF+=SizeExt)>SizeIn) return 0;
-              memcpy(&SizeExt,In+CurInGIF,1); CurInGIF++;
+              DgMemCpy(&SizeExt,In+CurInGIF,1); CurInGIF++;
 	      if (SizeExt==0) break;
 	   }
 	}
-	memcpy(&descimg,In+CurInGIF,sizeof(DescImgGIF));
+	DgMemCpy(&descimg,In+CurInGIF,sizeof(DescImgGIF));
 	CurInGIF+=sizeof(DescImgGIF);
 	if (CurInGIF>SizeIn) return 0;
 	if (descimg.Sign!=','/* || (descimg.Indicateur&7)!=7*/)
@@ -199,7 +199,7 @@ int  LoadMemGIF(DgSurf **S,void *In,void *PalBGR1024,int SizeIn) {
 
 	if (descimg.Indicateur&128) {
            if (CurInGIF+768>SizeIn) return 0;
-           memcpy(&PalRGB,(void*)(In+CurInGIF),768);
+           DgMemCpy(&PalRGB,(void*)(In+CurInGIF),768);
            CurInGIF+=768;
           }
 	for (i=0;i<256;i++) {
@@ -213,14 +213,14 @@ int  LoadMemGIF(DgSurf **S,void *In,void *PalBGR1024,int SizeIn) {
 	if ((BuffIn=malloc(SizeIn+1-CurInGIF))==NULL) return 0;
 // Preparation du buffer
 	SizeBl=((unsigned char*)(In+CurInGIF+1))[0];
-	memcpy(BuffIn,In+CurInGIF,SizeBl+2);
+	DgMemCpy(BuffIn,In+CurInGIF,SizeBl+2);
 	BuffD=BuffIn+SizeBl+2;
 	BuffS=In+CurInGIF+SizeBl+2;
 	for (;;) {
 	   SizeBl=((unsigned char*)(BuffS))[0];
 	   if (SizeBl==0) break;
 	   BuffS++;
-	   memcpy(BuffD,BuffS,SizeBl);
+	   DgMemCpy(BuffD,BuffS,SizeBl);
 	   BuffS+=SizeBl;
 	   BuffD+=SizeBl;
 	  }
@@ -298,7 +298,7 @@ int  LoadGIF(DgSurf **S,const char *Fname,void *PalBGR1024)
 	   SizeBl=((unsigned char*)(BuffS))[0];
 	   if (SizeBl==0) break;
 	   BuffS++;
-	   memcpy(BuffD,BuffS,SizeBl);
+	   DgMemCpy(BuffD,BuffS,SizeBl);
 	   BuffS+=SizeBl;
 	   BuffD+=SizeBl;
 	  }
@@ -338,7 +338,7 @@ int  LoadMemBMP(DgSurf **S,void *In,void *PalBGR1024,int SizeIn) {
 	bzero(&ibmp,sizeof(InfoBMP));
 
 	// read head
-	memcpy(&hbmp,In,sizeof(HeadBMP));
+	DgMemCpy(&hbmp,In,sizeof(HeadBMP));
 
 	// verify signature and data offset
 	if (hbmp.Sign!='MB' ||
@@ -347,7 +347,7 @@ int  LoadMemBMP(DgSurf **S,void *In,void *PalBGR1024,int SizeIn) {
 	  return 0;
 
 	// read info
-	memcpy(&ibmp,In+sizeof(HeadBMP),sizeof(InfoBMP));
+	DgMemCpy(&ibmp,In+sizeof(HeadBMP),sizeof(InfoBMP));
 
 	if (ibmp.ImgWidth==0 || ibmp.ImgHeight==0 ||
 	    ibmp.BitsPixel!=8 || ibmp.Compression!=0)
@@ -358,7 +358,7 @@ int  LoadMemBMP(DgSurf **S,void *In,void *PalBGR1024,int SizeIn) {
 	   return 0;
 
 	// copy palette
-	memcpy(PalBGR1024,In+sizeof(HeadBMP)+sizeof(InfoBMP),1024);
+	DgMemCpy(PalBGR1024,In+sizeof(HeadBMP)+sizeof(InfoBMP),1024);
 
 	// seek to data
 	CurInBMP=hbmp.DataOffset;
@@ -367,7 +367,7 @@ int  LoadMemBMP(DgSurf **S,void *In,void *PalBGR1024,int SizeIn) {
 	for (j=ibmp.ImgHeight-1;j>=0;j--) {
 	  if (CurInBMP+ibmp.ImgWidth>SizeIn) break;
 	  Linedata=(char*)((*S)->rlfb+(j*ibmp.ImgWidth));
-	  memcpy(Linedata,In+CurInBMP,ibmp.ImgWidth);
+	  DgMemCpy(Linedata,In+CurInBMP,ibmp.ImgWidth);
 	  CurInBMP+=ibmp.ImgWidth;
 	  if (padd) CurInBMP+=(4-padd);
 	}
@@ -455,7 +455,7 @@ int  SaveMemBMP(DgSurf *S,void *Out,void *PalBGR1024) {
 	ibmp->BitsPixel=8;
 
 	// write palette
-	memcpy(palBMP,PalBGR1024,1024);
+	DgMemCpy(palBMP,PalBGR1024,1024);
 
 	// compute padd
 	padd=(ibmp->ImgWidth)&3;
@@ -471,8 +471,8 @@ int  SaveMemBMP(DgSurf *S,void *Out,void *PalBGR1024) {
 	  lineOut=Out+hbmp->DataOffset;
 	  for (j=ibmp->ImgHeight-1;j>=0;j--) {
 	    Linedata=(char*)(S->rlfb+(j*ibmp->ImgWidth));
-	    memcpy(tempLine,Linedata,ibmp->ImgWidth);
-	    memcpy(lineOut,tempLine,sizeline);
+	    DgMemCpy(tempLine,Linedata,ibmp->ImgWidth);
+	    DgMemCpy(lineOut,tempLine,sizeline);
 	    lineOut+=sizeline;
 	  }
 	  free(tempLine);
@@ -528,7 +528,7 @@ int  SaveBMP(DgSurf *S,const char *Fname,void *PalBGR1024) {
 	if (tempLine!=NULL) {
 	  for (j=ibmp.ImgHeight-1;j>=0;j--) {
         Linedata = (short *)(S->rlfb + (j * ibmp.ImgWidth));
-	    memcpy(tempLine,Linedata,ibmp.ImgWidth);
+	    DgMemCpy(tempLine,Linedata,ibmp.ImgWidth);
 	    fwrite(tempLine,sizeline,1,OutBMP);
 	  }
 	  free(tempLine);
@@ -560,7 +560,7 @@ int  LoadMemBMP16(DgSurf **S,void *In,int SizeIn) {
 	bzero(&ibmp,sizeof(InfoBMP));
 
 	// read head
-	memcpy(&hbmp,In,sizeof(HeadBMP));
+	DgMemCpy(&hbmp,In,sizeof(HeadBMP));
 
 	// verify signature and data offset
 	if (hbmp.Sign!='MB' ||
@@ -569,7 +569,7 @@ int  LoadMemBMP16(DgSurf **S,void *In,int SizeIn) {
 	  return 0;
 
 	// read info
-	memcpy(&ibmp,In+sizeof(HeadBMP),sizeof(InfoBMP));
+	DgMemCpy(&ibmp,In+sizeof(HeadBMP),sizeof(InfoBMP));
 
 
 	if (ibmp.ImgWidth==0 || ibmp.ImgHeight==0 ||
