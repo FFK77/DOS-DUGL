@@ -3,7 +3,7 @@
 ; Multi thread safe functions
 
 ; GLOBAL Function****
-GLOBAL	_SurfCopyRaw,_DgMemCpy, _DgStrCpy, _DgStrCmp
+GLOBAL	_SurfCopyRaw,_DgMemCpy, _DgStrCpy, _DgStrCmp, _DgStrLen
 GLOBAL	_ProtectSetPalette,_ProtectViewSurf, _ProtectSetWindowVBE
 GLOBAL	_ProtectViewSurfWaitVR,_DgWaitVSync,_GetMaxResVSetSurf, _BlndCol16
 GLOBAL  _SensPoly,_ValidSPoly
@@ -98,17 +98,15 @@ _DgStrCpy:
 		PUSH		EDI
 		PUSH	    ESI
 
-		LEA 		ECX,[ECX-ECX]
-		LEA			EAX,[EAX-EAX]
 		MOV		    ESI,[EBP+inCpyStrP]
 		MOV		    EDI,[EBP+outCpyStrP]
 
 .Align8Loop:
 		TEST		ESI,0x7
-		JZ		    .CpyMMX
+		JZ		    SHORT .CpyMMX
 		LODSB
 		OR			AL,AL
-		JZ			.EndStrCpy
+		JZ			SHORT .EndStrCpy
 		STOSB
 		JMP			SHORT .Align8Loop
 
@@ -116,6 +114,7 @@ _DgStrCpy:
 		MOVQ		mm0,[ESI]
 		PXOR		mm1,mm1
 		PXOR		mm2,mm2
+.CpyMMXLoop:
 		PCMPEQB		mm1,mm0
 		PCMPEQB		mm2,mm0
 		PSRLQ		mm1,32
@@ -128,7 +127,13 @@ _DgStrCpy:
 		MOVQ		[EDI],mm0
 		LEA			ESI,[ESI+8]
 		LEA			EDI,[EDI+8]
-		JMP			SHORT .CpyMMX
+		MOVQ		mm0,[ESI]
+		JMP			SHORT .CpyMMXLoop
+
+.Last8Bytes:
+		MOVD		[EDI],mm0 ; write first 4 chars, as they are fine
+		PSRLQ		mm0,32
+		ADD			EDI,BYTE 4
 
 .Last4Bytes:
 		MOVD		EDX,mm0
@@ -145,36 +150,77 @@ _DgStrCpy:
 		LEA			EDI,[EDI+1]
 		JZ			SHORT .EndStrCpy
 		MOV			[EDI],CL
-		INC			EDI
+		MOV			[EDI+1],CH
+		JMP			SHORT .EndStrCpy2
 
-		JMP			SHORT .EndStrCpy
-
-.Last8Bytes:
-		MOVQ		mm1,mm0
-		MOVD		[EDI],mm0 ; write first 4 chars, as they are fine
-		PSRLQ		mm1,32
-		MOVD		EDX,mm1
-		MOVD		ECX,mm1
-		OR			DL,DL
-		LEA			EDI,[EDI+4]
-		JZ			SHORT .EndStrCpy
-		MOV			[EDI],DL
-		OR			DH,DH
-		LEA			EDI,[EDI+1]
-		JZ			SHORT .EndStrCpy
-		SHR			ECX,16
-		MOV			[EDI],DH
-		OR			CL,CL
-		LEA			EDI,[EDI+1]
-		JZ			SHORT .EndStrCpy
-		MOV			[EDI],CL
-		INC			EDI
 .EndStrCpy:
-		MOV			[EDI],AL ; add endian zero
+		MOV			[EDI],BYTE 0 ; add endian zero
+.EndStrCpy2:
 		MOV			EAX,[EBP+outCpyStrP]
 		POP		    ESI
 		POP		    EDI
 
+    MMX_RETURN
+
+_DgStrLen:
+    ARG	SLenStrP, 4
+		PUSH		ESI
+
+		LEA 		ECX,[ECX-ECX]
+		MOV		    ESI,[EBP+SLenStrP]
+
+.Align8Loop:
+		TEST		ESI,0x7
+		JZ		    SHORT .LenMMX
+		LODSB
+		OR			AL,AL
+		JZ			.EndStrLen
+		INC			ECX
+		JMP			SHORT .Align8Loop
+
+.LenMMX:
+		MOVQ		mm0,[ESI]
+		PXOR		mm1,mm1
+		PXOR		mm2,mm2
+.LenMMXLoop:
+		; (2) detect any endian zero in source
+		PCMPEQB		mm1,mm0 ; mm1 = 8 bytes cmp source with '0' endian
+		PCMPEQB		mm2,mm0 ; mm2 = 8 bytes cmp dest with '0' endian
+		MOVD		EAX,mm1 ; EAX = low 4 bytes CMP with '0'
+		PSRLQ		mm2,32
+		OR			EAX,EAX
+		MOVD		EBP,mm2
+		JNZ			SHORT .LastLenLow4Bytes
+		OR			EBP,EBP
+		LEA			ESI,[ESI+8]
+		JNZ			SHORT .LastLenHigh4Bytes
+		MOVQ		mm0,[ESI]
+		LEA			ECX,[ECX+8]
+		JMP			SHORT .LenMMXLoop
+
+.LastLenHigh4Bytes:
+		MOV			EAX,EBP
+		LEA			ECX,[ECX+4]
+.LastLenLow4Bytes:
+		CMP			AL,0
+		LEA			EDX,[EDX-EDX]
+		JNZ			.EndStrLen
+		SHLD        EDX,EAX,16 ; EDX = EAX >> 16  EDX should be equal to zero
+		CMP			AH,0
+		LEA			ECX,[ECX+1]
+		JNZ			.EndStrLen
+		CMP			DL,0
+		LEA			ECX,[ECX+1]
+		JNZ			.EndStrLen
+		CMP			DH,0
+		LEA			ECX,[ECX+1]
+		JNZ			.EndStrLen
+		LEA			ECX,[ECX+1]
+
+.EndStrLen:
+		MOV			EAX,ECX
+
+		POP			ESI
     MMX_RETURN
 
 ALIGN 8
@@ -189,7 +235,7 @@ _DgStrCmp:
 		; regular implementation for not aligned bytes
 .Align8CmpLoop:
 		TEST		ESI,0x7
-		JZ		    SHORT .CmpMMXLoop
+		JZ		    SHORT .CmpMMX
 		MOVZX		EAX,BYTE [ESI]
 		MOVZX		EDX,BYTE [EDI]
 		MOV			ECX,EAX
@@ -208,93 +254,84 @@ _DgStrCmp:
 
     MMX_RETURN
 
-.CmpMMXLoop:
-		; (1) read source/dest (mm0/mm7) compute diff (low4, high4) in (mm5, mm6)
+.CmpMMX:
 		MOVQ		mm0,[ESI]
 		MOVQ		mm7,[EDI]
-		; (2) detect any endian zero in source or dest
 		PXOR		mm1,mm1
-		PXOR		mm2,mm2
 		PXOR		mm3,mm3
-		PXOR		mm4,mm4
+.CmpMMXLoop:
+		; (1) read source/dest (mm0/mm7) compute diff (low4, high4) in (mm5, mm6)
+		; (2) detect any endian zero in source or dest
 		PCMPEQB		mm1,mm0 ; mm1 = 8 bytes cmp source with '0' endian
 		PCMPEQB		mm3,mm7 ; mm3 = 8 bytes cmp dest with '0' endian
-		PCMPEQB		mm2,mm0 ; mm2 = 8 bytes cmp source with '0' endian
-		POR			mm1,mm3 ; combine comparison for 4 low bytes
-		PCMPEQB		mm4,mm7 ; mm4 = 8 bytes cmp dest with '0' endian
-		PSRLQ		mm2,32  ; mm2 = high 4 bytes cmp source with '0' endian
 		MOVQ		mm6,mm0 ; -(1)-
-		PSRLQ		mm4,32  ; mm3 = low 4 bytes cmp dest with '0' endian
-		MOVQ		mm5,mm0 ; -(1)-
-		MOVD		EAX,mm1
+		PAND		mm1,mm3 ; combine comparison with '0' endian
 		PSUBSB		mm6,mm7 ; -(1)-
-		POR			mm2,mm4 ; combine comparison for 4 high bytes
-		PSUBSB		mm5,mm7 ; -(1)- mm5 = low  diff 4 chars
-		MOVD		ECX,mm2
+		MOVD		EAX,mm1
+		MOVQ		mm5,mm6 ; -(1)- mm5 = low  diff 4 chars
+		PSRLQ		mm1,32  ; mm1 = high 4 bytes cmp source with '0' endian
 		PSRLQ		mm6,32  ; -(1)- mm6 = high diff 4 chars
-		OR			EAX,ECX
+		MOVD		EDX,mm1
+		OR			EAX,EDX
 		JNZ			.mmxFinishEndian
 		; (3) finish if any diff detected
 		MOVD		EDX,mm5 ; low 4 chars (s1-s2)
 		MOVD		ECX,mm6 ; high 4 chars (s1-s2)
 		OR			EDX,EDX
-		LEA			ESI,[ESI+8]
 		JNZ			SHORT .CmpLow4Bytes
 		OR			ECX,ECX
-		LEA			EDI,[EDI+8]
 		JNZ			SHORT .CmpHigh4Bytes
 		; all fine => equal and no endian zero => loop to next 8 bytes
+		LEA			ESI,[ESI+8]
+		LEA			EDI,[EDI+8]
+		MOVQ		mm0,[ESI]
+		MOVQ		mm7,[EDI]
 		JMP			SHORT .CmpMMXLoop
 
 .CmpHigh4Bytes:
-		MOV			EDX,ECX
+		MOV			EDX,ECX ; EDX = high 4 chars (s1-s2)
 .CmpLow4Bytes:
 		CMP			DL,0
-		MOVSX		EAX,DL
+		MOVZX		EAX,DL ; => EAX=0 + AL = DL
 		JNZ			SHORT .EndStrCmp
 		CMP			DH,0
-		MOVSX		EAX,DH
+		MOV			AL,DH
 		JNZ			SHORT .EndStrCmp
-		SHR			EDX,16
-		CMP			DL,0
-		MOVSX		EAX,DL
+		SHLD        EAX,EDX,16 ; EAX = EDX >> 16  EAX should be equal to zero
+		CMP			AL,0
 		JNZ			SHORT .EndStrCmp
-		MOVSX		EAX,DH
+		MOV			AL,AH ; EAX >> 8 move to next byte
 		JMP			SHORT .EndStrCmp
 
 ; input mm0 = source 8 bytes; mm7 = dest 8 bytes; mm5 = low diff 4 chars; mm6 = high diff 4 chars;
 .mmxFinishEndian:
 		; try low 4 bytes
+		XOR			ECX,ECX
+		PAND		mm0,mm7
 		MOVD		EAX,mm5
-		MOVD		ECX,mm0
-		MOVD		EDX,mm7
+		MOVD		EDX,mm0
+
 .F4Loop:
 		CMP			AL,0 ; not equal ?
-		JNE			SHORT .EndF4
-		CMP			CL,0 ; endian source ?
-		JE			SHORT .EndF4
-		CMP			DL,0
-		JE			SHORT .EndF4
-		SHR			ECX,8
-		SHR			EDX,8
-		SHR			EAX,8
+		JNE			SHORT .EndStrCmp
+		CMP			DL,0 ; endian s1|s2
+		JE			SHORT .EndStrCmp
+		OR			AL,AH ; AL=AH (as AL zero) and compare with zero "not equal ?"
+		JNZ			SHORT .EndStrCmp
+		CMP			DH,0 ; endian s1|s2
+		JE			SHORT .EndStrCmp
+		SHR			EDX,16
+		SHR			EAX,16
 		JNZ			SHORT .F4Loop
-		; try high 4 bytes
-		JMP			SHORT .FHigh4
-
-.EndF4:
-		MOVSX		EAX,AL
-		JMP			SHORT .EndStrCmp
+; try high 4 bytes
 .FHigh4:
-		; try high 4 bytes
 		PSRLQ		mm0,32
-		PSRLQ		mm7,32
 		MOVD		EAX,mm6
-		MOVD		ECX,mm0
-		MOVD		EDX,mm7
+		MOVD		EDX,mm0
 		JMP			SHORT .F4Loop
 
 .EndStrCmp:
+		MOVSX		EAX,AL
 
 		POP		    ESI
 		POP		    EDI
