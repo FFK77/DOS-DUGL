@@ -38,5 +38,6 @@
 #include "DBMFONT.h"
 #include "DIMAGE.H"
 #include "DIPX.H"
+#include "DSTR.h"
 
 #endif // #ifndef DUGL_H

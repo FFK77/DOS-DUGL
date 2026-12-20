@@ -50,6 +50,9 @@ int  DetectCPUID();
 void ExecCPUID(unsigned int VEAX,unsigned int *PEAX, unsigned int *PEBX,
 	       unsigned int *PECX,unsigned int *PEDX);
 int  DetectMMX();
+// "Empty MMX State" should be called before any floating point processing as DUGL use MMX almost on every functions
+#define FREE_MMX()  asm("EMMS\n")
+
 // Init Any available VESA 8bpp or 16bpp Mode
 int  InitVesaMode(int ResHz, int ResVt, char BitsPixel,int NbVPage);
 // Init the standard mode 0x3 text mode

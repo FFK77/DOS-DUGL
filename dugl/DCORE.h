@@ -71,8 +71,6 @@ extern char LastPolyStatus; // Warning ReadOnly! used internally by (Poly16, ReP
 extern "C" {
 #endif
 
-// *NEW* DUGL 1.1+ should be called before any floating point processing
-#define FREE_MMX()  asm("EMMS\n")
 
 // init all ressources required to run DUGL
 // return 1 if success 0 if fail
@@ -172,9 +170,6 @@ void BlurSurf16(DgSurf *S16Dst, DgSurf *S16Src); // use Blur16
 // 16 bpp Surf Copy/Filter
 // -----------------------
 void DgMemCpy(void *dst, void *src, unsigned int sizeCopy);
-char *DgStrCpy(char *dst, const char *src);
-int  DgStrCmp(const char *s1, const char *s2);
-int  DgStrLen(const char *s);
 void SurfCopy(DgSurf *Sdst, DgSurf *Ssrc); // the only function that handle copying to screen VRAM (DOS specific)
 void SurfCopyRaw(DgSurf *Sdst, DgSurf *Ssrc);
 void SurfCopyBlnd16(DgSurf *S16Dst, DgSurf *S16Src,int colBlnd);

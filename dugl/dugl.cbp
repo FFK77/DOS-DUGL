@@ -65,6 +65,7 @@
 		<Unit filename="DMATH3D.h" />
 		<Unit filename="DMouse.h" />
 		<Unit filename="DSNDDOS.h" />
+		<Unit filename="DSTR.h" />
 		<Unit filename="DTimer.h" />
 		<Unit filename="DUGL.h" />
 		<Unit filename="DWORKER.h" />
@@ -149,6 +150,7 @@
 			<Option compile="0" />
 			<Option link="0" />
 		</Unit>
+		<Unit filename="str.asm" />
 		<Unit filename="transf.asm" />
 		<Unit filename="webpc.c">
 			<Option compilerVar="CC" />
