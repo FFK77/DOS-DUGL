@@ -193,7 +193,7 @@ int ListString::Insert(int index,String *Str) {
         CurNode->NbAllItems+LISTSTR_FULL_RESVPLUS);
      if (newItems==NULL) return -1; // failed
      // copy old Items
-     memcpy(newItems, CurNode->Items, sizeof(String*)*CurNode->NbAllItems);
+     DgMemCpy(newItems, CurNode->Items, sizeof(String*)*CurNode->NbAllItems);
      free(CurNode->Items); // free old buffer
      CurNode->Items=newItems; // update pointer
      CurNode->NbAllItems+=LISTSTR_FULL_RESVPLUS;
@@ -241,7 +241,7 @@ int ListString::Insert(int index,char *str) {
         CurNode->NbAllItems+LISTSTR_FULL_RESVPLUS);
      if (newItems==NULL) return -1; // failed
      // copy old Items
-     memcpy(newItems, CurNode->Items, sizeof(String*)*CurNode->NbAllItems);
+     DgMemCpy(newItems, CurNode->Items, sizeof(String*)*CurNode->NbAllItems);
      free(CurNode->Items); // free old buffer
      CurNode->Items=newItems; // update pointer
      CurNode->NbAllItems+=LISTSTR_FULL_RESVPLUS;
@@ -326,7 +326,7 @@ int ListString::Index(char *strfind, int POS) {
   if (POS==LISTSTR_FIRST) {
     for (i=0;i<NbElt;i++) {
       str = Element(i)->StrPtr;
-      if (strcmp(str,strfind)==0)
+      if (DgStrCmp(str,strfind)==0)
         return i;
     }
     return -1;
@@ -335,7 +335,7 @@ int ListString::Index(char *strfind, int POS) {
   if (POS==LISTSTR_LAST) {
     for (i=NbElt-1;i>=0;i--) {
       str = Element(i)->StrPtr;
-      if (strcmp(str,strfind)==0)
+      if (DgStrCmp(str,strfind)==0)
         return i;
     }
     return -1;
@@ -343,7 +343,7 @@ int ListString::Index(char *strfind, int POS) {
   // find the occ of strfind number POS or the last one
   for (i=0,j=0;i<NbElt;i++) {
     str = Element(i)->StrPtr;
-    if (strcmp(str,strfind)==0) {
+    if (DgStrCmp(str,strfind)==0) {
       if (j==POS) return i;
       k=i; // save last found position
       j++; // increase count of str found
@@ -526,15 +526,15 @@ String* ListString::operator[](int ind) {
 String::String(char *s,int MaxSize) {
    StrPtr=new char[MaxSize];
    Chgd=0; ExtChgd=NULL;
-   strcpy(StrPtr,s);
+   DgStrCpy(StrPtr,s);
 }
 
 String::String(char *s) {
-   int l=strlen(s),maxsize;
+   int l=DgStrLen(s),maxsize;
    maxsize=(l<360)?360:l+1;
    Chgd=0; ExtChgd=NULL;
    StrPtr=new  char[maxsize];
-   strcpy(StrPtr,s);
+   DgStrCpy(StrPtr,s);
 }
 
 String::String(int MaxSize) {
@@ -555,7 +555,7 @@ String::String(String &S) {   // constructeur de copie
    else
      StrPtr=new char [S.Length()+1];
    Chgd=1; ExtChgd=S.ExtChgd;
-   strcpy(StrPtr,S.StrPtr);
+   DgStrCpy(StrPtr,S.StrPtr);
 }
 
 String::~String() {	     // Destructeur
@@ -569,7 +569,7 @@ int String::Changed() {
 }
 
 int String::Length() {
-  return strlen(StrPtr);
+  return DgStrLen(StrPtr);
 }
 
 
@@ -594,7 +594,7 @@ double String::GetDouble() {
 }
 
 unsigned int  String::AddCursChar(unsigned int PosCurs,char c,int Ins) {
-   unsigned int len=strlen(StrPtr),pc,i;
+   unsigned int len=DgStrLen(StrPtr),pc,i;
    char *tmp;
    if (PosCurs>len) pc=len;
    else pc=PosCurs;
@@ -605,8 +605,8 @@ unsigned int  String::AddCursChar(unsigned int PosCurs,char c,int Ins) {
    }
    if (Ins) {
      tmp=new char[len-pc];
-     memcpy(tmp,&StrPtr[pc],len-pc);
-     memcpy(&StrPtr[pc+1],tmp,len-pc);
+     DgMemCpy(tmp,&StrPtr[pc],len-pc);
+     DgMemCpy(&StrPtr[pc+1],tmp,len-pc);
      StrPtr[len+1]='\0';
      delete tmp;
    }
@@ -617,7 +617,7 @@ unsigned int  String::AddCursChar(unsigned int PosCurs,char c,int Ins) {
 }
 
 unsigned int  String::DelCurs(unsigned int PosCurs) {
-   unsigned int len=strlen(StrPtr),pc;
+   unsigned int len=DgStrLen(StrPtr),pc;
    char *tmp;
    if (PosCurs>len) pc=len;
    else pc=PosCurs;
@@ -628,15 +628,15 @@ unsigned int  String::DelCurs(unsigned int PosCurs) {
      StrPtr[pc]='\0'; return pc; }
 
    tmp=new char[len-pc-1];
-   memcpy(tmp,&StrPtr[pc+1],len-pc-1);
-   memcpy(&StrPtr[pc],tmp,len-pc-1);
+   DgMemCpy(tmp,&StrPtr[pc+1],len-pc-1);
+   DgMemCpy(&StrPtr[pc],tmp,len-pc-1);
    StrPtr[len-1]='\0';
    delete tmp;
    return pc;
 }
 
 unsigned int  String::BackDelCurs(unsigned int PosCurs) {
-   unsigned int len=strlen(StrPtr),pc;
+   unsigned int len=DgStrLen(StrPtr),pc;
    char *tmp;
    if (PosCurs>len) pc=len;
    else pc=PosCurs;
@@ -645,171 +645,171 @@ unsigned int  String::BackDelCurs(unsigned int PosCurs) {
    if (ExtChgd) *ExtChgd=1;
    if (pc==len) { StrPtr[len-1]='\0'; return pc-1; }
    tmp=new char[len-pc];
-   memcpy(tmp,&StrPtr[pc],len-pc);
-   memcpy(&StrPtr[pc-1],tmp,len-pc);
+   DgMemCpy(tmp,&StrPtr[pc],len-pc);
+   DgMemCpy(&StrPtr[pc-1],tmp,len-pc);
    StrPtr[len-1]='\0';
    delete tmp;
    return pc-1;
 }
 
 String operator+(String s1, String s2) {
-   String *STemp=new String(strlen(s1.StrPtr)+strlen(s2.StrPtr)+3);
+   String *STemp=new String(DgStrLen(s1.StrPtr)+DgStrLen(s2.StrPtr)+3);
    if (STemp!=NULL) sprintf(STemp->StrPtr,"%s%s",s1.StrPtr,s2.StrPtr);
    return *STemp;
 }
 
 String operator+(String s1, double d) {
-   String *STemp=new String(strlen(s1.StrPtr)+350);
+   String *STemp=new String(DgStrLen(s1.StrPtr)+350);
    if (STemp!=NULL) sprintf(STemp->StrPtr,"%s%f",s1.StrPtr,d);
    return *STemp;
 }
 
 String operator+(double d, String s1) {
-   String *STemp=new String(strlen(s1.StrPtr)+350);
+   String *STemp=new String(DgStrLen(s1.StrPtr)+350);
    if (STemp!=NULL) sprintf(STemp->StrPtr,"%f%s",d,s1.StrPtr);
    return *STemp;
 }
 
 String operator+(String s1, int i) {
-   String *STemp=new String(strlen(s1.StrPtr)+40);
+   String *STemp=new String(DgStrLen(s1.StrPtr)+40);
    if (STemp!=NULL) sprintf(STemp->StrPtr,"%s%i",s1.StrPtr,i);
    return *STemp;
 }
 
 String operator+(int i, String s1) {
-   String *STemp=new String(strlen(s1.StrPtr)+40);
+   String *STemp=new String(DgStrLen(s1.StrPtr)+40);
    if (STemp!=NULL) sprintf(STemp->StrPtr,"%i%s",i,s1.StrPtr);
    return *STemp;
 }
 
 String operator+(String s1, unsigned int u) {
-   String *STemp=new String(strlen(s1.StrPtr)+40);
+   String *STemp=new String(DgStrLen(s1.StrPtr)+40);
    if (STemp!=NULL) sprintf(STemp->StrPtr,"%s%u",s1.StrPtr,u);
    return *STemp;
 }
 
 String operator+(unsigned int u, String s1) {
-   String *STemp=new String(strlen(s1.StrPtr)+40);
+   String *STemp=new String(DgStrLen(s1.StrPtr)+40);
    if (STemp!=NULL) sprintf(STemp->StrPtr,"%u%s",u,s1.StrPtr);
    return *STemp;
 }
 
 
 String operator+(String s1, long long int D) {
-   String *STemp=new String(strlen(s1.StrPtr)+40);
+   String *STemp=new String(DgStrLen(s1.StrPtr)+40);
    if (STemp!=NULL) sprintf(STemp->StrPtr,"%s%LD",s1.StrPtr,D);
    return *STemp;
 }
 
 String operator+(long long int D, String s1) {
-   String *STemp=new String(strlen(s1.StrPtr)+40);
+   String *STemp=new String(DgStrLen(s1.StrPtr)+40);
    if (STemp!=NULL) sprintf(STemp->StrPtr,"%LD%s",D,s1.StrPtr);
    return *STemp;
 }
 
 String operator+(String s1, unsigned long long int U) {
-   String *STemp=new String(strlen(s1.StrPtr)+40);
+   String *STemp=new String(DgStrLen(s1.StrPtr)+40);
    if (STemp!=NULL) sprintf(STemp->StrPtr,"%s%LU",s1.StrPtr,U);
    return *STemp;
 }
 
 String operator+(unsigned long long int U, String s1) {
-   String *STemp=new String(strlen(s1.StrPtr)+40);
+   String *STemp=new String(DgStrLen(s1.StrPtr)+40);
    if (STemp!=NULL) sprintf(STemp->StrPtr,"%LU%s",U,s1.StrPtr);
    return *STemp;
 }
 
 String operator+(String s1, char c) {
-   String *STemp=new String(strlen(s1.StrPtr)+3);
+   String *STemp=new String(DgStrLen(s1.StrPtr)+3);
    if (STemp!=NULL) sprintf(STemp->StrPtr,"%s%c",s1.StrPtr,c);
    return *STemp;
 }
 
 String operator+(char c, String s1) {
-   String *STemp=new String(strlen(s1.StrPtr)+3);
+   String *STemp=new String(DgStrLen(s1.StrPtr)+3);
    if (STemp!=NULL) sprintf(STemp->StrPtr,"%c%s",c,s1.StrPtr);
    return *STemp;
 }
 
 String operator+(String s1, char *s) {
-   String *STemp=new String(strlen(s1.StrPtr)+strlen(s)+3);
+   String *STemp=new String(DgStrLen(s1.StrPtr)+DgStrLen(s)+3);
    if (STemp!=NULL) sprintf(STemp->StrPtr,"%s%s",s1.StrPtr,s);
    return *STemp;
 }
 
 String operator+(char *s, String s1) {
-   String *STemp=new String(strlen(s1.StrPtr)+strlen(s)+3);
+   String *STemp=new String(DgStrLen(s1.StrPtr)+DgStrLen(s)+3);
    if (STemp!=NULL) sprintf(STemp->StrPtr,"%s%s",s,s1.StrPtr);
    return *STemp;
 }
 
 String& String::operator+=(String s1) {
-   char s[strlen(StrPtr)+strlen(s1.StrPtr)+4];
+   char s[DgStrLen(StrPtr)+DgStrLen(s1.StrPtr)+4];
    sprintf(s,"%s%s",StrPtr,s1.StrPtr);
-   strcpy(StrPtr,s);
+   DgStrCpy(StrPtr,s);
    Chgd=1;
    if (ExtChgd) *ExtChgd=1;
    return *this;
 }
 
 String& String::operator+=(char * s) {
-   char s2[strlen(StrPtr)+strlen(s)+4];
+   char s2[DgStrLen(StrPtr)+DgStrLen(s)+4];
    sprintf(s2,"%s%s",StrPtr,s);
-   strcpy(StrPtr,s2);
+   DgStrCpy(StrPtr,s2);
    Chgd=1;
    if (ExtChgd) *ExtChgd=1;
    return *this;
 }
 
 String& String::operator+=(double d) {
-   char s[strlen(StrPtr)+350];
+   char s[DgStrLen(StrPtr)+350];
    sprintf(s,"%s%f",StrPtr,d);
-   strcpy(StrPtr,s);
+   DgStrCpy(StrPtr,s);
    Chgd=1;
    if (ExtChgd) *ExtChgd=1;
    return *this;
 }
 
 String& String::operator+=(int i) {
-   char s[strlen(StrPtr)+40];
+   char s[DgStrLen(StrPtr)+40];
    sprintf(s,"%s%i",StrPtr,i);
-   strcpy(StrPtr,s);
+   DgStrCpy(StrPtr,s);
    Chgd=1;
    if (ExtChgd) *ExtChgd=1;
    return *this;
 }
 
 String& String::operator+=(unsigned int u) {
-   char s[strlen(StrPtr)+40];
+   char s[DgStrLen(StrPtr)+40];
    sprintf(s,"%s%u",StrPtr,u);
-   strcpy(StrPtr,s);
+   DgStrCpy(StrPtr,s);
    Chgd=1;
    if (ExtChgd) *ExtChgd=1;
    return *this;
 }
 
 String& String::operator+=(long long int D) {
-   char s[strlen(StrPtr)+40];
+   char s[DgStrLen(StrPtr)+40];
    sprintf(s,"%s%LD",StrPtr,D);
-   strcpy(StrPtr,s);
+   DgStrCpy(StrPtr,s);
    Chgd=1;
    if (ExtChgd) *ExtChgd=1;
    return *this;
 }
 
 String& String::operator+=(unsigned long long int U) {
-   char s[strlen(StrPtr)+40];
+   char s[DgStrLen(StrPtr)+40];
    sprintf(s,"%s%LU",StrPtr,U);
-   strcpy(StrPtr,s);
+   DgStrCpy(StrPtr,s);
    Chgd=1;
    if (ExtChgd) *ExtChgd=1;
    return *this;
 }
 
 String& String::operator+=(char c) {
-   char s[strlen(StrPtr)+3];
+   char s[DgStrLen(StrPtr)+3];
    sprintf(s,"%s%c",StrPtr,c);
-   strcpy(StrPtr,s);
+   DgStrCpy(StrPtr,s);
    Chgd=1;
    if (ExtChgd) *ExtChgd=1;
    return *this;
@@ -872,60 +872,60 @@ String& String::operator=(char c) {
 }
 
 bool  String::operator > (String &S) {
-  return (strcmp(StrPtr, S.StrPtr)>0);
+  return (DgStrCmp(StrPtr, S.StrPtr)>0);
 }
 
 bool  String::operator < (String &S) {
-  return (strcmp(StrPtr, S.StrPtr)<0);
+  return (DgStrCmp(StrPtr, S.StrPtr)<0);
 }
 
 bool  String::operator <= (String &S) {
-  return (strcmp(StrPtr, S.StrPtr)<=0);
+  return (DgStrCmp(StrPtr, S.StrPtr)<=0);
 }
 
 bool  String::operator >= (String &S) {
-  return (strcmp(StrPtr, S.StrPtr)>=0);
+  return (DgStrCmp(StrPtr, S.StrPtr)>=0);
 }
 
 bool  String::operator != (String &S) {
-  return (strcmp(StrPtr, S.StrPtr)!=0);
+  return (DgStrCmp(StrPtr, S.StrPtr)!=0);
 }
 
 bool  String::operator == (String &S) {
-  return (strcmp(StrPtr, S.StrPtr)==0);
+  return (DgStrCmp(StrPtr, S.StrPtr)==0);
 }
 
 ///////////
 
 bool  String::operator > (char *S) {
-  return (strcmp(StrPtr, S)>0);
+  return (DgStrCmp(StrPtr, S)>0);
 }
 
 bool  String::operator < (char *S) {
-  return (strcmp(StrPtr, S)<0);
+  return (DgStrCmp(StrPtr, S)<0);
 }
 
 bool  String::operator <= (char *S) {
-  return (strcmp(StrPtr, S)<=0);
+  return (DgStrCmp(StrPtr, S)<=0);
 }
 
 bool  String::operator >= (char *S) {
-  return (strcmp(StrPtr, S)>=0);
+  return (DgStrCmp(StrPtr, S)>=0);
 }
 
 bool  String::operator != (char *S) {
-  return (strcmp(StrPtr, S)!=0);
+  return (DgStrCmp(StrPtr, S)!=0);
 }
 
 bool  String::operator == (char *S) {
-  return (strcmp(StrPtr, S)==0);
+  return (DgStrCmp(StrPtr, S)==0);
 }
 
 // 1.02
 
 int String::FindChar(char c, int Pos) {
   int len;
-  if ((len=strlen(StrPtr))<=Pos) return -1;
+  if ((len=DgStrLen(StrPtr))<=Pos) return -1;
   for (int i=Pos;i<len;i++)
     if (c==StrPtr[i]) return i; // found
   return -1; // not found ! :(
@@ -945,7 +945,7 @@ String* String::SubString(int Pos, int length) {
   }
   if (lncpy>0) {
      substr = new char[lncpy+1];
-     memcpy((void*)substr, (void*)&StrPtr[Pos], lncpy);
+     DgMemCpy((void*)substr, (void*)&StrPtr[Pos], lncpy);
      substr[lncpy]='\0';
      SRet = new String(substr);
      delete substr;

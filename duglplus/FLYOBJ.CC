@@ -160,7 +160,7 @@ void FlyMenu::Draw() {
    FntCol=m_GraphCtxt->WinNoir;
    for (i=0;i<NdMenu->NbNodeMenu;i++) {
      FntX=xd; FntY=yd-i*(FntHaut+1);
-     if (!strlen(NdMenu->TbNodeMenu[i].Name))
+     if (!DgStrLen(NdMenu->TbNodeMenu[i].Name))
        m_GraphCtxt->GHline(xd,X2-4,FntY+FntLowPos+FntHaut/2);
      else {
        if (choix==i) {
@@ -205,7 +205,7 @@ void FlyMenu::Scan() {
      if (chx>NdMenu->NbNodeMenu-1) { choix=-1; Redraw(); }
      else
        if (chx!=choix && NdMenu->TbNodeMenu[chx].Activ &&
-           strlen(NdMenu->TbNodeMenu[chx].Name)) {
+           DgStrLen(NdMenu->TbNodeMenu[chx].Name)) {
          choix=chx;
          MyWinHand->DelAfterFlyObj(this);
 	 if (NdMenu->TbNodeMenu[chx].NbNodeMenu &&
@@ -217,7 +217,7 @@ void FlyMenu::Scan() {
        else
          if (chx<=NdMenu->NbNodeMenu-1 &&
 	     ((!NdMenu->TbNodeMenu[chx].Activ) ||
-	      (!strlen(NdMenu->TbNodeMenu[chx].Name))) ) {
+	      (!DgStrLen(NdMenu->TbNodeMenu[chx].Name))) ) {
 	   choix=-1; MyWinHand->DelAfterFlyObj(this); Redraw(); }
    }
    else
@@ -698,7 +698,7 @@ void ComBox::Scan() {
    }
    else
      if (LStr->Changed() || (OldSelect!=Select) ||
-         (Select!=-1&& strcmp(((*LStr)[Select])->StrPtr,OldString->StrPtr) ) ) {
+         (Select!=-1&& DgStrCmp(((*LStr)[Select])->StrPtr,OldString->StrPtr) ) ) {
        if (Select!=-1) *OldString=*((*LStr)[Select]);
        else *OldString="";
        OldSelect=Select;
@@ -751,7 +751,7 @@ int  ComBox::Chgd() {
      return 1;
    }
    if ((OldSelect!=Select) ||
-       (!strcmp(((*LStr)[Select])->StrPtr,OldString->StrPtr)) ) {
+       (!DgStrCmp(((*LStr)[Select])->StrPtr,OldString->StrPtr)) ) {
        *OldString=*((*LStr)[Select]);
        OldSelect=Select;
        Redraw();

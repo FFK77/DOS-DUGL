@@ -8,7 +8,6 @@
 #include "intrdugl.h"
 #include "DGUI.H"
 
-
 //****** MessageBox *******************
 //*************************************
 
@@ -236,7 +235,7 @@ void FilesBoxClickOk() {
    char *Err=NULL;
    if (lectsel==-1) Err="Select a drive !";
    else
-     if (!strlen(FileBox.TxBNom->Text.StrPtr)) Err="Select a file !";
+     if (!DgStrLen(FileBox.TxBNom->Text.StrPtr)) Err="Select a file !";
 
    if (Err) {
      MessageBox(FileBox.MyWH,"Error",Err, "Ok",NULL, NULL,NULL, NULL,NULL);
@@ -244,7 +243,7 @@ void FilesBoxClickOk() {
    }
    S=new String;
    *S=FileBox.LabCurDir->Text;
-   if (strlen(S->StrPtr)>3) {
+   if (DgStrLen(S->StrPtr)>3) {
      *S+="/";
      *S+=FileBox.TxBNom->Text;
    }
@@ -284,7 +283,7 @@ void LBRepsValidateStr(String *S,int Select) {
    FileBox.LBFiles->PosCursor=-1; FileBox.LBFiles->LStr->ClearListStr();
    done= findfirst("*.*", &f, FA_HIDDEN| FA_DIREC| FA_SYSTEM);
    while (!done) {
-      if ((f.ff_attrib&FA_DIREC) && strcmp(".",f.ff_name))
+      if ((f.ff_attrib&FA_DIREC) && DgStrCmp(".",f.ff_name))
         FileBox.LBReps->LStr->Add(f.ff_name);
       done = findnext(&f);
    }
@@ -373,7 +372,7 @@ void FBChgdCmB(String *SLect,int SelectLect,String *SType,int SelectType) {
    }
    done= findfirst("*.*", &f, FA_HIDDEN| FA_DIREC| FA_SYSTEM);
    while (!done) {
-     if ((f.ff_attrib&FA_DIREC) && strcmp(".",f.ff_name))
+     if ((f.ff_attrib&FA_DIREC) && DgStrCmp(".",f.ff_name))
        FileBox.LBReps->LStr->Add(f.ff_name);
        done = findnext(&f);
    }

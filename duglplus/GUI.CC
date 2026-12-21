@@ -1172,7 +1172,7 @@ void TextBox::Draw() {
    int l;
 
    if (password) {
-      cstr=(char*)alloca((l=strlen(Text.StrPtr))+1);
+      cstr=(char*)alloca((l=DgStrLen(Text.StrPtr))+1);
       memset(cstr,charpw, l);
       cstr[l]=0;
    } else cstr=Text.StrPtr;
@@ -1199,7 +1199,7 @@ void TextBox::DrawSurf(DgSurf *DestSurf) {
    char *cstr;
 
    if (password) {
-      cstr=(char*)alloca((l=strlen(Text.StrPtr))+1);
+      cstr=(char*)alloca((l=DgStrLen(Text.StrPtr))+1);
       memset(cstr,charpw, l);
       cstr[l]=0;
    } else cstr=Text.StrPtr;
@@ -1250,7 +1250,7 @@ void TextBox::Scan() {
          (!(Main->AsciiFLAG&KB_LEFT_ALT_PR)) )
 	if (TextInBox) {
           if (password) {
-            cstr=(char*)alloca((l=strlen(Text.StrPtr))+1);
+            cstr=(char*)alloca((l=DgStrLen(Text.StrPtr))+1);
             memset(cstr,charpw, l); cstr[l]=0;
           } else cstr=Text.StrPtr;
 	  TestStr=cstr;
@@ -1280,7 +1280,7 @@ void TextBox::Scan() {
        case 0xc7 : // ext-deb
          PosCursor=0; break;
        case 0xcf : // ext-fin
-	 PosCursor=strlen(Text.StrPtr); break;
+	 PosCursor=DgStrLen(Text.StrPtr); break;
        case 0x47 : // deb
          if  ( ((!(Main->KeyFLAG&KB_NUM_ACT)) && (!(Main->KeyFLAG&KB_SHIFT_PR))) ||
 	      ((Main->KeyFLAG&KB_NUM_ACT) && (Main->KeyFLAG&KB_SHIFT_PR)) )
@@ -1288,21 +1288,21 @@ void TextBox::Scan() {
        case 0x4f : // fin
          if ( ((!(Main->KeyFLAG&KB_NUM_ACT)) && (!(Main->KeyFLAG&KB_SHIFT_PR))) ||
 	      ((Main->KeyFLAG&KB_NUM_ACT) && (Main->KeyFLAG&KB_SHIFT_PR)) )
-	   PosCursor=strlen(Text.StrPtr); break;
+	   PosCursor=DgStrLen(Text.StrPtr); break;
        }
      if (!FntSens) {
        switch(Main->Key) {
          case 0xcb : // ext-gauche
 	   if (PosCursor>0) PosCursor--; break;
          case 0xcd : // ext-droit
-	   if (PosCursor<strlen(Text.StrPtr)) PosCursor++; break;
+	   if (PosCursor<DgStrLen(Text.StrPtr)) PosCursor++; break;
          case 0x4b : // gauche
            if (PosCursor>0 && (
 	      ((!(Main->KeyFLAG&KB_NUM_ACT)) && (!(Main->KeyFLAG&KB_SHIFT_PR))) ||
 	      ((Main->KeyFLAG&KB_NUM_ACT) && (Main->KeyFLAG&KB_SHIFT_PR))) )
 	     PosCursor--; break;
          case 0x4d : // droit
-           if (PosCursor<strlen(Text.StrPtr) && (
+           if (PosCursor<DgStrLen(Text.StrPtr) && (
 	      ((!(Main->KeyFLAG&KB_NUM_ACT)) && (!(Main->KeyFLAG&KB_SHIFT_PR))) ||
 	      ((Main->KeyFLAG&KB_NUM_ACT) && (Main->KeyFLAG&KB_SHIFT_PR))) )
 	     PosCursor++; break;
@@ -1312,14 +1312,14 @@ void TextBox::Scan() {
          case 0xcd : // ext-gauche
 	   if (PosCursor>0) PosCursor--; break;
          case 0xcb : // ext-droit
-	   if (PosCursor<strlen(Text.StrPtr)) PosCursor++; break;
+	   if (PosCursor<DgStrLen(Text.StrPtr)) PosCursor++; break;
 	 case 0x4d : // gauche
            if (PosCursor>0 && (
 	      ((!(Main->KeyFLAG&KB_NUM_ACT)) && (!(Main->KeyFLAG&KB_SHIFT_PR)))  ||
 	      ((Main->KeyFLAG&KB_NUM_ACT) && (Main->KeyFLAG&KB_SHIFT_PR))) )
 	     PosCursor--; break;
 	 case 0x4b : // droit
-           if (PosCursor<strlen(Text.StrPtr) && (
+           if (PosCursor<DgStrLen(Text.StrPtr) && (
 	      ((!(Main->KeyFLAG&KB_NUM_ACT)) && (!(Main->KeyFLAG&KB_SHIFT_PR)))  ||
 	      ((Main->KeyFLAG&KB_NUM_ACT) && (Main->KeyFLAG&KB_SHIFT_PR))) )
 	     PosCursor++; break;
@@ -1337,7 +1337,7 @@ void TextBox::SetFocus() {
    Node *CN=Main->CurFocusNode;
    Child::SetFocus();
 //   if (CN) CN->Item->Redraw();
-   PosCursor=strlen(Text.StrPtr);
+   PosCursor=DgStrLen(Text.StrPtr);
    Redraw();
 }
 
