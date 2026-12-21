@@ -6,14 +6,19 @@ This is an attempt to Create a new version of DOS DUGL that provide as much as p
 
 ### Target platform ###
 
-DOS and compatible OS, intel x86 MMX+ compatible CPU.
+- DOS and compatible OS.
+- CPU Intel x86 MMX or compatible CPU.
+- Graphics BIOS VESA 1.2 bank switch
+- Sound Blaster 16 or 100% compatible (or Emulated SBEMU/VSBHDA)
 
 ### why and Goals ###
 
-As a viable DOS port of SDL2 isn't going to happen soon or at all. The modern DUGL as an SSE4.1+ wipe out about 10 years of legacy/old computer that could benefit from a fast/modern Graphic/game Library.
-The Old DJGPP/DOS DUGL provide a good starting point to create a new DOS port/SDL free.
-Goal is to allow any project built with modern DUGL to build on this DOS/DJGPP version without source changes.
-How ever, according to tests that confirm theory, the usage of only MMX assembly, the lack of multi-core/multi-thread support of DOS make this version Up to 6-7 times slower.
+
+Is now the low end, MMX, DOS port of  DUGL (Dust Ultimate Game library) https://github.com/FFK77/DUGL.
+It has the following advantages over the later:  
+- Supporting 10 years more CPUs than the modern alternative (requiring SSE 4.1)  
+- theoretically produce  much smaller binary as it's implementing all functionalities directly without layers  
+- has DOS dedicated functionalities as 8bpp rendering, low level VESA functions to init/controle graphic mode, ..  
 
 ### Features ###
 
