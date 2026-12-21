@@ -230,8 +230,7 @@ _DgStrCmp:
 		PAND		mm0,mm7
 		MOVD		EAX,mm5
 		MOVD		EDX,mm0
-
-.F4Loop:
+.F4Handle:
 		CMP			AL,0 ; not equal ?
 		JNE			SHORT .EndStrCmp
 		CMP			DL,0 ; endian s1|s2
@@ -240,15 +239,22 @@ _DgStrCmp:
 		JNZ			SHORT .EndStrCmp
 		CMP			DH,0 ; endian s1|s2
 		JE			SHORT .EndStrCmp
-		SHR			EDX,16
 		SHR			EAX,16
-		JNZ			SHORT .F4Loop
+		SHR			EDX,16
+		CMP			AL,0 ; not equal ?
+		JNE			SHORT .EndStrCmp
+		CMP			DL,0 ; endian s1|s2
+		JE			SHORT .EndStrCmp
+		OR			AL,AH ; AL=AH (as AL zero) and compare with zero "not equal ?"
+		JNZ			SHORT .EndStrCmp
+		CMP			DH,0 ; endian s1|s2
+		JE			SHORT .EndStrCmp
 ; try high 4 bytes
 .FHigh4:
 		PSRLQ		mm0,32
 		MOVD		EAX,mm6
 		MOVD		EDX,mm0
-		JMP			SHORT .F4Loop
+		JMP			SHORT .F4Handle
 
 .EndStrCmp:
 		MOVSX		EAX,AL
@@ -480,8 +486,7 @@ _DgStrCmpNOEMMS:
 		PAND		mm0,mm7
 		MOVD		EAX,mm5
 		MOVD		EDX,mm0
-
-.F4Loop:
+.F4Handle:
 		CMP			AL,0 ; not equal ?
 		JNE			SHORT .EndStrCmp
 		CMP			DL,0 ; endian s1|s2
@@ -490,15 +495,22 @@ _DgStrCmpNOEMMS:
 		JNZ			SHORT .EndStrCmp
 		CMP			DH,0 ; endian s1|s2
 		JE			SHORT .EndStrCmp
-		SHR			EDX,16
 		SHR			EAX,16
-		JNZ			SHORT .F4Loop
+		SHR			EDX,16
+		CMP			AL,0 ; not equal ?
+		JNE			SHORT .EndStrCmp
+		CMP			DL,0 ; endian s1|s2
+		JE			SHORT .EndStrCmp
+		OR			AL,AH ; AL=AH (as AL zero) and compare with zero "not equal ?"
+		JNZ			SHORT .EndStrCmp
+		CMP			DH,0 ; endian s1|s2
+		JE			SHORT .EndStrCmp
 ; try high 4 bytes
 .FHigh4:
 		PSRLQ		mm0,32
 		MOVD		EAX,mm6
 		MOVD		EDX,mm0
-		JMP			SHORT .F4Loop
+		JMP			SHORT .F4Handle
 
 .EndStrCmp:
 		MOVSX		EAX,AL
@@ -507,3 +519,6 @@ _DgStrCmpNOEMMS:
 		POP		    EDI
 
     RETURN
+
+ALIGN 32
+SECTION	.data
