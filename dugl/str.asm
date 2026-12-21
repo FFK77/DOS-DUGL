@@ -144,20 +144,19 @@ _DgStrLen:
 ALIGN 8
 _DgStrCmp:
     ARG	S1CmpStrP, 4, S2CmpStrP, 4
-		PUSH		EDI
 		PUSH	    ESI
 
+		MOV		    ECX,[EBP+S2CmpStrP]
 		MOV		    ESI,[EBP+S1CmpStrP]
-		MOV		    EDI,[EBP+S2CmpStrP]
 
 		; regular implementation for not aligned bytes
 .Align8CmpLoop:
 		TEST		ESI,0x7
 		JZ		    SHORT .CmpMMX
 		LODSB
-		MOV			DL,[EDI]
+		MOV			DL,[ECX]
 		CMP			AL,0
-		LEA			EDI,[EDI+1]
+		LEA			ECX,[ECX+1]
 		JZ			SHORT .EndStrCmp1
 		CMP			DL,0
 		JZ			SHORT .EndStrCmp1
@@ -170,13 +169,12 @@ _DgStrCmp:
 		MOVSX		EAX,AL
 
 		POP		    ESI
-		POP		    EDI
 
     RETURN
 
 .CmpMMX:
 		MOVQ		mm0,[ESI]
-		MOVQ		mm7,[EDI]
+		MOVQ		mm7,[ECX]
 		PXOR		mm1,mm1
 		PXOR		mm3,mm3
 .CmpMMXLoop:
@@ -196,20 +194,20 @@ _DgStrCmp:
 		JNZ			.mmxFinishEndian
 		; (3) finish if any diff detected
 		MOVD		EDX,mm5 ; low 4 chars (s1-s2)
-		MOVD		ECX,mm6 ; high 4 chars (s1-s2)
+		MOVD		EBP,mm6 ; high 4 chars (s1-s2)
 		OR			EDX,EDX
 		JNZ			SHORT .CmpLow4Bytes
-		OR			ECX,ECX
+		OR			EBP,EBP
 		JNZ			SHORT .CmpHigh4Bytes
 		; all fine => equal and no endian zero => loop to next 8 bytes
 		LEA			ESI,[ESI+8]
-		LEA			EDI,[EDI+8]
+		LEA			ECX,[ECX+8]
 		MOVQ		mm0,[ESI]
-		MOVQ		mm7,[EDI]
+		MOVQ		mm7,[ECX]
 		JMP			SHORT .CmpMMXLoop
 
 .CmpHigh4Bytes:
-		MOV			EDX,ECX ; EDX = high 4 chars (s1-s2)
+		MOV			EDX,EBP ; EDX = high 4 chars (s1-s2)
 .CmpLow4Bytes:
 		CMP			DL,0
 		MOVZX		EAX,DL ; => EAX=0 + AL = DL
@@ -226,7 +224,6 @@ _DgStrCmp:
 ; input mm0 = source 8 bytes; mm7 = dest 8 bytes; mm5 = low diff 4 chars; mm6 = high diff 4 chars;
 .mmxFinishEndian:
 		; try low 4 bytes
-		XOR			ECX,ECX
 		PAND		mm0,mm7
 		MOVD		EAX,mm5
 		MOVD		EDX,mm0
@@ -260,7 +257,6 @@ _DgStrCmp:
 		MOVSX		EAX,AL
 
 		POP		    ESI
-		POP		    EDI
 
     MMX_RETURN
 
@@ -400,20 +396,19 @@ _DgStrLenNOEMMS:
 ALIGN 8
 _DgStrCmpNOEMMS:
     ARG	NOEMMSS1CmpStrP, 4, NOEMMSS2CmpStrP, 4
-		PUSH		EDI
 		PUSH	    ESI
 
+		MOV		    ECX,[EBP+NOEMMSS2CmpStrP]
 		MOV		    ESI,[EBP+NOEMMSS1CmpStrP]
-		MOV		    EDI,[EBP+NOEMMSS2CmpStrP]
 
 		; regular implementation for not aligned bytes
 .Align8CmpLoop:
 		TEST		ESI,0x7
 		JZ		    SHORT .CmpMMX
 		LODSB
-		MOV			DL,[EDI]
+		MOV			DL,[ECX]
 		CMP			AL,0
-		LEA			EDI,[EDI+1]
+		LEA			ECX,[ECX+1]
 		JZ			SHORT .EndStrCmp1
 		CMP			DL,0
 		JZ			SHORT .EndStrCmp1
@@ -426,13 +421,12 @@ _DgStrCmpNOEMMS:
 		MOVSX		EAX,AL
 
 		POP		    ESI
-		POP		    EDI
 
     RETURN
 
 .CmpMMX:
 		MOVQ		mm0,[ESI]
-		MOVQ		mm7,[EDI]
+		MOVQ		mm7,[ECX]
 		PXOR		mm1,mm1
 		PXOR		mm3,mm3
 .CmpMMXLoop:
@@ -452,20 +446,20 @@ _DgStrCmpNOEMMS:
 		JNZ			.mmxFinishEndian
 		; (3) finish if any diff detected
 		MOVD		EDX,mm5 ; low 4 chars (s1-s2)
-		MOVD		ECX,mm6 ; high 4 chars (s1-s2)
+		MOVD		EBP,mm6 ; high 4 chars (s1-s2)
 		OR			EDX,EDX
 		JNZ			SHORT .CmpLow4Bytes
-		OR			ECX,ECX
+		OR			EBP,EBP
 		JNZ			SHORT .CmpHigh4Bytes
 		; all fine => equal and no endian zero => loop to next 8 bytes
 		LEA			ESI,[ESI+8]
-		LEA			EDI,[EDI+8]
+		LEA			ECX,[ECX+8]
 		MOVQ		mm0,[ESI]
-		MOVQ		mm7,[EDI]
+		MOVQ		mm7,[ECX]
 		JMP			SHORT .CmpMMXLoop
 
 .CmpHigh4Bytes:
-		MOV			EDX,ECX ; EDX = high 4 chars (s1-s2)
+		MOV			EDX,EBP ; EDX = high 4 chars (s1-s2)
 .CmpLow4Bytes:
 		CMP			DL,0
 		MOVZX		EAX,DL ; => EAX=0 + AL = DL
@@ -482,7 +476,6 @@ _DgStrCmpNOEMMS:
 ; input mm0 = source 8 bytes; mm7 = dest 8 bytes; mm5 = low diff 4 chars; mm6 = high diff 4 chars;
 .mmxFinishEndian:
 		; try low 4 bytes
-		XOR			ECX,ECX
 		PAND		mm0,mm7
 		MOVD		EAX,mm5
 		MOVD		EDX,mm0
@@ -516,7 +509,6 @@ _DgStrCmpNOEMMS:
 		MOVSX		EAX,AL
 
 		POP		    ESI
-		POP		    EDI
 
     RETURN
 
