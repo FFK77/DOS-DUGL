@@ -45,9 +45,9 @@
 			<Add option="-Wall" />
 		</Compiler>
 		<Linker>
+			<Add library="duglplus" />
 			<Add library="dugl" />
 			<Add library="gthreads" />
-			<Add library="duglplus" />
 			<Add library="jpeg" />
 			<Add library="png" />
 			<Add library="z" />
