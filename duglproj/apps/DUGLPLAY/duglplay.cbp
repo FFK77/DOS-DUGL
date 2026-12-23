@@ -47,8 +47,8 @@
 			<Add option="-Wall" />
 		</Compiler>
 		<Linker>
-			<Add library="dugl" />
 			<Add library="duglplus" />
+			<Add library="dugl" />
 			<Add library="theoradec" />
 			<Add library="avformat" />
 			<Add library="avcodec" />
@@ -74,6 +74,8 @@
 		</Linker>
 		<Unit filename="AboutDlg.cc" />
 		<Unit filename="AboutDlg.h" />
+		<Unit filename="DConfig.cc" />
+		<Unit filename="DConfig.h" />
 		<Unit filename="PARAM.MAC" />
 		<Unit filename="duglplay.cc" />
 		<Unit filename="duglplay.cfg" />
