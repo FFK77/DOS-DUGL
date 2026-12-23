@@ -215,8 +215,6 @@ int main (int argc, char ** argv) {
     MouseSupported = (InstallMouse()!=0);
 
 
-    DgSetCurSurf(&VSurf[0]);
-    Clear16(0); // clear by black
 
     // set font
     SetDFONT(&F1);
@@ -225,9 +223,9 @@ int main (int argc, char ** argv) {
        // set mouse pointer Orig to the upper left corner
        SetOrgSurf(MsPtr16,0,MsPtr16->ResV-1);
        // set mouse view
-       GetSurfView(&VSurf[0],&MsV);
+       GetSurfView(rendSurf16,&MsV);
        SetMouseView(&MsV);
-       SetMousePos(DefMsPosX*VSurf[0].ResH, DefMsPosY*VSurf[0].ResV);
+       SetMousePos(DefMsPosX*rendSurf16->ResH, DefMsPosY*rendSurf16->ResV);
     }
     else {
        DestroySurf(MsPtr16);
@@ -1072,7 +1070,7 @@ void LoadConfig()
 void DGWaitRetrace() {
   if (!SynchScreen) return;
   if (CurDgfxMode->VModeFlag|VMODE_VGA)
-     WaitRetrace(); // VGA wait retrace
+     DgWaitVSync(); // VGA wait retrace
   else
      ViewSurfWaitVR(0);
 }
