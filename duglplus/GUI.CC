@@ -538,21 +538,30 @@ Child::~Child() {
 }
 
 void Child::SetFocus() {
-   Node *CN=*CurFocusNode;
-   if (CN==ChNode) return;
-   if (CN) CN->Item->UnsetFocus();
-   *CurFocusNode=ChNode;
+   Node *CN=nullptr;
+   if (MainCBox) {
+       CN=MainCBox->CurFocusInNode;
+       if (CN) CN->Item->UnsetFocus();
+       Focus=1; MainCBox->CurFocusInNode=ChNode;
+       if (!MainCBox->Focus) MainCBox->SetFocus();
+   } else {
+   	 CN=*CurFocusNode;
+     if (CN==ChNode) return;
+     if (CN) CN->Item->UnsetFocus();
+     *CurFocusNode=ChNode;
+   }
    Focus=1;
 }
 
 void Child::UnsetFocus() {
-   ClearAsciiCircBuff();
-   ClearKeyCircBuff();
-   Main->Ascii=Main->Key=0;
-   if (*CurFocusNode==ChNode) {
-     Focus=0;
-     if (MsDown) { MsDown=0; m_GraphCtxt->WinFreeMs=1; }
-     *CurFocusNode=NULL;
+   if (Focus) {
+	   ClearAsciiCircBuff();
+	   ClearKeyCircBuff();
+	   Focus=Main->Ascii=Main->Key=0;
+	   if (MainCBox == NULL && *CurFocusNode==ChNode) {
+		 if (MsDown) { MsDown=0; m_GraphCtxt->WinFreeMs=1; }
+		 *CurFocusNode=NULL;
+	   }
    }
 }
 
@@ -650,7 +659,6 @@ void Child::Show() {
 }
 
 void Child::Hide() {
-   DgSurf SaveSurf;
    if (Visible) {
      Visible=0;
      Redraw();
@@ -890,7 +898,7 @@ void ContBox::SetPrevFocus() {
 //*************** class Button ************************************
 //*****************************************************************
 Button::Button(int x1,int y1,int x2,int y2,MainWin *Father,char *label,
-   char def,char Echap) : Child(x1,y1,x2,y2,Father,NULL)  {
+   char def,char Echap,ContBox *CBox) : Child(x1,y1,x2,y2,Father,CBox)  {
    CanDefault=1;
    Click=NULL;
    if (label) Label=label;
@@ -914,9 +922,7 @@ Button::~Button() { }
 
 void Button::Draw() {
    DgView V1;
-   int hlgtext;
-   m_GraphCtxt->bar(XC1,YC1,XC2,YC2,m_GraphCtxt->WinGris);
-
+   m_GraphCtxt->bar(XC1,YC1,XC2,YC2, m_GraphCtxt->WinGris);
    if (Etat) m_GraphCtxt->CadAppWin(XC1,YC1,XC2,YC2);
    else m_GraphCtxt->CadWin(XC1,YC1,XC2,YC2);
    if (Focus)
@@ -959,25 +965,16 @@ void Button::Scan() {
 }
 
 void Button::SetFocus() {
-   Node *CN=Main->CurFocusNode,*CN2;
-   Child::SetFocus();
-   if (Main->DefaultActiv) {
-     Main->DefaultActiv=0;
-     CN2=Main->DefNode;
-     if (CN2) CN2->Item->Redraw();
-   }
-//   if (CN) CN->Item->Redraw();
-   Redraw();
-}
+   if (!Focus) {
+     Child::SetFocus();
+	 Redraw();
+   }}
 
 void Button::UnsetFocus() {
    if (Focus) {
-     Child::UnsetFocus();
-     Etat=0;
-     Redraw();
-     if (Main->DefNode) {
-       Main->DefaultActiv=1;
-       Main->DefNode->Item->Redraw(); }
+      Etat=0;
+      Child::UnsetFocus();
+      Redraw();
    }
 }
 
@@ -987,7 +984,7 @@ void Button::Validate() {
 //*************** class Button ************************************
 //*****************************************************************
 ImgButton::ImgButton(int x1,int y1,int x2,int y2,MainWin *Father,DgSurf *img,
-   int btype,char def,char Echap) : Child(x1,y1,x2,y2,Father,NULL)  {
+   int btype,char def,char Echap,ContBox *CBox) : Child(x1,y1,x2,y2,Father,CBox)  {
    CanDefault=1;
    Click=NULL;
    // img should be with the same bpp as the winHandler
@@ -1104,7 +1101,7 @@ void ImgButton::Validate() {
 //**************** class Label ************************************
 //*****************************************************************
 Label::Label(int x1,int y1,int x2,int y2,MainWin *Father,char *text,
-   int text_aj) :  Child(x1,y1,x2,y2,Father,NULL)  {
+   int text_aj,ContBox *CBox) :  Child(x1,y1,x2,y2,Father,CBox)  {
    Text_AJ=text_aj;
    if (text) Text=text;
    Text.Changed();
@@ -1133,22 +1130,19 @@ void Label::Scan() {
 }
 
 void Label::SetFocus() {
-   Node *CurNode=Main->CurFocusNode;
    Child::SetFocus();
-//   if (CurNode) CurNode->Item->Redraw();
    Main->SetNextFocus();
    if (Main->CurFocusNode==ChNode) UnsetFocus();
 }
 
 void Label::UnsetFocus() {
-   Child::UnsetFocus();
-}
+   Child::UnsetFocus();}
 
 //**************** class TextBox **********************************
 //*****************************************************************
 TextBox::TextBox(int x1,int y1,int x2,int y2,MainWin *Father,char *deftext,
-         char textInBox)
-   :  Child(x1,y1,x2,y2,Father,NULL)  {
+         char textInBox,ContBox *CBox)
+   :  Child(x1,y1,x2,y2,Father,CBox)  {
    int PosLarg,len;
    OldIns=(KbFLAG&KB_INS_ACT)?1:0;
    password=0; charpw='*';
@@ -1401,8 +1395,8 @@ void TextBox::CalcTextX() {
 //**************** class GraphBox **********************************
 //******************************************************************
 
-GraphBox::GraphBox(int x1,int y1,int x2,int y2,MainWin *Father,int GbCCol)
-         :Child(x1,y1,x2,y2,Father,NULL)  {
+GraphBox::GraphBox(int x1,int y1,int x2,int y2,MainWin *Father,int GbCCol,ContBox *CBox)
+         :Child(x1,y1,x2,y2,Father,CBox)  {
    ContCol=GbCCol;
    ScanGraphBox=NULL;
    GraphBoxDraw=NULL;
@@ -1832,8 +1826,8 @@ void OptionButt::SetFriendFalse() {
 //**************** class ListBox***********************************
 //*****************************************************************
 
-ListBox::ListBox(int x1,int y1,int x2,int y2,MainWin *Father,ListString *ls)
-        : Child(x1,y1,x2,y2,Father,NULL)  {
+ListBox::ListBox(int x1,int y1,int x2,int y2,MainWin *Father,ListString *ls,ContBox *CBox)
+        : Child(x1,y1,x2,y2,Father,CBox)  {
    Changed=NULL;  ValidateString=NULL;
    etatbth=etatbtb=bthdown=btbdown=bardown=scrldown=pbardown=listdown=0;
    PosCursor=OldPosCursor=LastPosCursor=-1;
@@ -2170,7 +2164,7 @@ int ListBox::AjFirstInd() {
 //*****************************************************************
 
 VtScrollBar::VtScrollBar(int x,int y1,int y2,MainWin *Father,
-  int MinVal,int MaxVal) : Child(x,y1,x+16,y2,Father,NULL)  {
+  int MinVal,int MaxVal,ContBox *CBox) : Child(x,y1,x+16,y2,Father,CBox)  {
    xbth=XC2-14; ybth=YC2-14;
    xbtb=XC2-14; ybtb=YC1+2;
    VtMinVal=MinVal; VtMaxVal=MaxVal;
@@ -2385,7 +2379,7 @@ VtScrollBar& VtScrollBar::operator=(int NewVal) {
 //*****************************************************************
 
 HzScrollBar::HzScrollBar(int x1,int x2,int y,MainWin *Father,
-  int MinVal,int MaxVal) : Child(x1,y,x2,y+16,Father,NULL)  {
+  int MinVal,int MaxVal,ContBox *CBox) : Child(x1,y,x2,y+16,Father,CBox)  {
    xbth=XC1;    ybth=YC2-14;
    xbtb=XC2-14; ybtb=YC2-14;
    HzMinVal=MinVal; HzMaxVal=MaxVal;
@@ -2598,7 +2592,7 @@ HzScrollBar& HzScrollBar::operator=(int NewVal) {
 //*****************************************************************
 
 HzSlider::HzSlider(int x1,int x2,int y,MainWin *Father,
-  int MinVal,int MaxVal) : Child(x1,y,x2,y+16,Father,NULL)  {
+  int MinVal,int MaxVal,ContBox *CBox) : Child(x1,y,x2,y+16,Father,CBox)  {
    xbth=XC1;    ybth=YC2-14;
    xbtb=XC2-7;  ybtb=YC2-14;
    HzMinVal=MinVal; HzMaxVal=MaxVal;

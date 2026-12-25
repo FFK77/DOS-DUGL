@@ -390,7 +390,7 @@ public:
    void (*Click)();
 public:
    Button(int x1,int y1,int x2,int y2,MainWin *Father,char *label,
-          char def,char Echap);
+          char def,char Echap,ContBox *CBox = NULL);
    ~Button();
    void Draw();
    void Scan();
@@ -415,7 +415,7 @@ public:
 public:
    ImgButton(int x1,int y1,int x2,int y2,MainWin *Father,DgSurf *Img,
           int btype=DGUI_IMGBUTT_CENTER|DGUI_IMGBUTT_MASK,
-          char def=0,char Echap=0);
+          char def=0,char Echap=0,ContBox *CBox = NULL);
    ~ImgButton();
    void Draw();
    void Scan();
@@ -431,7 +431,7 @@ public:
    String Text;
    int Text_AJ;
 public:
-   Label(int x1,int y1,int x2,int y2,MainWin *Father,char *text,int text_aj);
+   Label(int x1,int y1,int x2,int y2,MainWin *Father,char *text,int text_aj,ContBox *CBox = NULL);
    ~Label();
    void Draw();
    void Scan();
@@ -455,7 +455,7 @@ public:
    void (*FocusLost)(String *ValText);
 public:
    TextBox(int x1,int y1,int x2,int y2,MainWin *Father,char *deftext=NULL,
-           char textInBox=1);
+           char textInBox=1,ContBox *CBox = NULL);
    ~TextBox();
    void Draw();
    void DrawSurf(DgSurf *DestSurf);
@@ -486,7 +486,7 @@ public:
    void (*AsciiPressed)(unsigned char *Ascii,unsigned int TAsciiFLAG);
    void (*KeyPressed)(unsigned char *Key,unsigned int TKeyFLAG);
 public:
-   GraphBox(int x1,int y1,int x2,int y2,MainWin *Father,int GbCCol);
+   GraphBox(int x1,int y1,int x2,int y2,MainWin *Father,int GbCCol,ContBox *CBox = NULL);
    ~GraphBox();
    void Draw();
    void Scan();
@@ -558,7 +558,7 @@ public:
    void (*Changed)(String *Str,int IndSelect);
    void (*ValidateString)(String *Str,int IndSelect);
 public:
-   ListBox(int x1,int y1,int x2,int y2,MainWin *Father,ListString *ls=NULL);
+   ListBox(int x1,int y1,int x2,int y2,MainWin *Father,ListString *ls=NULL,ContBox *CBox = NULL);
    ~ListBox();
    void Draw();
    void Scan();
@@ -584,7 +584,7 @@ class VtScrollBar : public Child {
 public:
    void (*Changed)(int Val);
 public:
-   VtScrollBar(int x,int y1,int y2,MainWin *Father,int MinVal,int MaxVal);
+   VtScrollBar(int x,int y1,int y2,MainWin *Father,int MinVal,int MaxVal,ContBox *CBox = NULL);
    ~VtScrollBar();
    void Draw();
    void Scan();
@@ -611,7 +611,7 @@ class HzScrollBar : public Child {
 public:
    void (*Changed)(int Val);
 public:
-   HzScrollBar(int x1,int x2,int y,MainWin *Father,int MinVal,int MaxVal);
+   HzScrollBar(int x1,int x2,int y,MainWin *Father,int MinVal,int MaxVal,ContBox *CBox = NULL);
    ~HzScrollBar();
    void Draw();
    void Scan();
@@ -635,7 +635,7 @@ class HzSlider : public Child {
 public:
    void (*Changed)(int Val);
 public:
-   HzSlider(int x1,int x2,int y,MainWin *Father,int MinVal,int MaxVal);
+   HzSlider(int x1,int x2,int y,MainWin *Father,int MinVal,int MaxVal,ContBox *CBox = NULL);
    ~HzSlider();
    void Draw();
    void Scan();
@@ -789,7 +789,7 @@ public:
    void (*Changed)(String *S,int Select);
 public:
    ComBox(int x,int y,int Larg,int Haut,MainWin *Father,ListString *ls=NULL,
-          int defsel=-1);
+          int defsel=-1,ContBox *CBox = NULL);
    ~ComBox();
    void Draw();
    void Scan();

@@ -627,8 +627,8 @@ void Menu::UnsetFocus() {
 //************************************************************************
 
 ComBox::ComBox(int x,int y,int Larg,int Haut,MainWin *Father,
-               ListString *ls,int defsel)
-       :Child(x,y,x+Larg,y+Haut,Father,NULL)  {
+               ListString *ls,int defsel,ContBox *CBox)
+       :Child(x,y,x+Larg,y+Haut,Father,CBox)  {
    MyFLB=NULL;
    EnableFLB=1;  LoadList=NULL; Changed=NULL;
    ActFLB=TermFLB=0; ResFLB=-1;
@@ -737,12 +737,18 @@ void ComBox::Scan() {
      }
    }
 }
-void ComBox::SetFocus() {  Child::SetFocus(); Redraw();  }
-void ComBox::UnsetFocus() {
-  //DesactiveFLB();
-  Child::UnsetFocus();
-  Redraw();
+
+
+void ComBox::SetFocus() {  
+	Child::SetFocus();
+	Redraw();  
 }
+
+void ComBox::UnsetFocus() {
+	Child::UnsetFocus();
+	Redraw();
+}
+
 int  ComBox::Chgd() {
    if ((Select<0 && Select>=LStr->NbElement()) ||
        ((!LStr->NbElement()) && Select!=-1)) {
