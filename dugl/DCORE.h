@@ -240,9 +240,9 @@ void rectmapblnd16(int x1,int y1,int x2,int y2,int rcol,unsigned int rmap);
 
 // 16bpp Surf blitting functions
 // PType : How the surf is blitted over the surf
-#define NORM_PUT	0 // as is
-#define INV_HZ_PUT	1 // reversed horizontally
-#define INV_VT_PUT	2 // reversed vertically
+#define PUTSURF_NORM    0 // as it
+#define PUTSURF_INV_HZ  1 // reversed horizontally
+#define PUTSURF_INV_VT  2 // reversed vertically
 
 void PutSurf16(DgSurf *S,int X,int Y,int PType);
 void PutMaskSurf16(DgSurf *S,int X,int Y,int PType);
