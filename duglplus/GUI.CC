@@ -13,28 +13,32 @@
 WinHandler::WinHandler(int resh,int resv,char BitsPixel,int backCol,void *PalBGR1024) {
    WinList=new ListWin;
    FlyList=new ListFly;
+   memset(WinToDeleteList, 0, sizeof(MainWin*) * MAX_WIN_TO_DELETE_COUNT);
+   CountWinToDelete = 0;
    m_GraphCtxt=new CGraphContext(BitsPixel,PalBGR1024);
    CurWinNode=NULL;
    BackCol=backCol;
    MoveCurWin=0;
+   DeleteAllFly=false;
    CreateSurf(&S,resh,resv,BitsPixel);
    Draw();
 }
 
 WinHandler::~WinHandler() {
-   if (WinList!=NULL) delete WinList;
-   if (FlyList!=NULL) delete FlyList;
-   DestroySurf(S);
-   if (m_GraphCtxt!=NULL) delete m_GraphCtxt;
+   if (WinList!=nullptr) { delete WinList; WinList=nullptr; }
+   if (FlyList!=nullptr) { delete FlyList; FlyList=nullptr; }
+   if (S->rlfb != 0) DestroySurf(S);
+   if (m_GraphCtxt!=nullptr) { delete m_GraphCtxt; m_GraphCtxt=nullptr; }
 }
 
 void WinHandler::Scan() {
-   DgSurf SaveSurf;
    NodeFly *FlyParcNode=NULL,*FlyFoundNode=NULL;
-   DgGetCurSurf(&SaveSurf);
 
    GetAscii(&Ascii,&AsciiFLAG);
    GetKey(&Key,&KeyFLAG);
+
+   // delete all MainWin To delete
+   DeleteMainWinToDeleteLater();
 
    if (!FlyList->Empty()) {
      FlyMsUp=0;
@@ -65,37 +69,52 @@ void WinHandler::Scan() {
      if (((MsButton&MS_LEFT_BUTT) || (MsButton&MS_RIGHT_BUTT)) && m_GraphCtxt->WinFreeMs &&
          (!FlyFoundNode) && (!(FlyMsLftDwn || FlyMsRghDwn)))
        DelAllFly();
+     if (DeleteAllFly)
+     {
+       DelAllFly();
+       DeleteAllFly = false;
+     }
      if (FlyList->Empty()) {
        if (CurWinNode)
          if (CurWinNode->Item->MyMenu && CurWinNode->Item->ActivMenu && m_GraphCtxt->WinFreeMs) {
-	   CurWinNode->Item->ActivMenu=0;
-	   CurWinNode->Item->MyMenu->choix=-1;
-	   CurWinNode->Item->MyMenu->Redraw();
-	 }
+           CurWinNode->Item->ActivMenu=0;
+           CurWinNode->Item->MyMenu->choix=-1;
+           CurWinNode->Item->MyMenu->Redraw();
+         }
      }
    }
    //else {
-     if (CurWinNode && (!CurWinNode->Item->ActivMenu)) {
-       if ((MsButton&MS_LEFT_BUTT)&& MoveCurWin)
-         CurWinNode->Item->Move(MsX+DMsX,MsY+DMsY);
-       else
-         if (MoveCurWin) { m_GraphCtxt->WinFreeMs=1; MoveCurWin=0; }
-       if ((!MoveCurWin) && (MsButton&MS_LEFT_BUTT) && m_GraphCtxt->WinFreeMs &&
-           m_GraphCtxt->In(CurWinNode->Item->X+3,CurWinNode->Item->Y2-5-FntHaut,
-              CurWinNode->Item->X2-3,CurWinNode->Item->Y2-3,MsX,MsY)) {
-         DMsX=CurWinNode->Item->X-MsX;
-         DMsY=CurWinNode->Item->Y-MsY;
-         MoveCurWin=1; m_GraphCtxt->WinFreeMs=0;
+   if (CurWinNode && (!CurWinNode->Item->ActivMenu)) {
+     if ((MsButton&MS_LEFT_BUTT)&& MoveCurWin) {
+       if (CurWinNode->Item->AllowMove)
+       {
+          CurWinNode->Item->Move(CurWinNode->Item->X+(MsX-DMsX),CurWinNode->Item->Y+(MsY-DMsY));
+          DMsX=MsX;
+          DMsY=MsY;
        }
      }
-     // if mouse isn't up a fly obj and we have a current win
-     if (CurWinNode && FlyFoundNode==NULL) CurWinNode->Item->Scan();
+     else
+       if (MoveCurWin) { m_GraphCtxt->WinFreeMs=1; MoveCurWin=0; }
+     if ((!MoveCurWin) && (MsButton&MS_LEFT_BUTT) && m_GraphCtxt->WinFreeMs &&
+         m_GraphCtxt->In(CurWinNode->Item->X+3,CurWinNode->Item->Y2-5-FntHaut,
+            CurWinNode->Item->X2-3,CurWinNode->Item->Y2-3,MsX,MsY)) {
+       DMsX=MsX;
+       DMsY=MsY;
+       MoveCurWin=1; m_GraphCtxt->WinFreeMs=0;
+     }
+   }
+   // if mouse isn't up a fly obj and we have a current win
+   if (CurWinNode && FlyFoundNode==NULL) CurWinNode->Item->Scan();
    //}
-   DgSetCurSurf(&SaveSurf);
+}
+
+void WinHandler::EnableDelAllFly()
+{
+    DeleteAllFly = true;
 }
 
 void WinHandler::Draw() {
-   DgSurf SaveSurf;
+   DgSurf SaveSurf __attribute__ ( (aligned (16)));
    DgGetCurSurf(&SaveSurf);
    DgSetCurSurf(S);
    m_GraphCtxt->Clear(BackCol);
@@ -103,8 +122,8 @@ void WinHandler::Draw() {
 }
 
 void WinHandler::Redraw(int x1,int y1,int x2,int y2) {
-   DgSurf SaveSurf;
-   NodeWin *ParcNode,*Next;
+   DgSurf SaveSurf __attribute__ ( (aligned (16)));
+   NodeWin *ParcNode;
    NodeFly *FlyParcNode;
    DgView V1;
 
@@ -120,34 +139,35 @@ void WinHandler::Redraw(int x1,int y1,int x2,int y2) {
    ParcNode=WinList->FirstNode;
    if (ParcNode!=NULL) {
       do {
-        if (ParcNode!=CurWinNode)
-	  if (!( ParcNode->Item->X2<x1 || ParcNode->Item->X>x2 ||
-	         ParcNode->Item->Y2<y1 || ParcNode->Item->Y>y2 ))
-	    if (ParcNode->Item->Visible) {
-	      SetSurfView(&CurSurf,&V1);
-	      m_GraphCtxt->PutSurf(ParcNode->Item->S,ParcNode->Item->X,
-	      	      ParcNode->Item->Y,NORM_PUT);
+        if ((ParcNode!=CurWinNode) &&
+            (!( ParcNode->Item->X2<x1 || ParcNode->Item->X>x2 ||
+	         ParcNode->Item->Y2<y1 || ParcNode->Item->Y>y2 )) &&
+            (ParcNode->Item->Visible))
+        {
+            SetSurfView(&CurSurf,&V1);
+            m_GraphCtxt->PutSurf(ParcNode->Item->S,ParcNode->Item->X, ParcNode->Item->Y,PUTSURF_NORM);
 	    }
         ParcNode=ParcNode->Next;
       } while (ParcNode!=NULL);
    }
-   if ((ParcNode=CurWinNode)) {
-     if (!( ParcNode->Item->X2<x1 || ParcNode->Item->X>x2 ||
-            ParcNode->Item->Y2<y1 || ParcNode->Item->Y>y2 ))
-       if (ParcNode->Item->Visible) {
-         SetSurfView(&CurSurf,&V1);
-         m_GraphCtxt->PutSurf(ParcNode->Item->S,ParcNode->Item->X,
-	          ParcNode->Item->Y,NORM_PUT);
-       }
+   if ((ParcNode=CurWinNode) != nullptr) {
+     if ((!( ParcNode->Item->X2<x1 || ParcNode->Item->X>x2 ||
+            ParcNode->Item->Y2<y1 || ParcNode->Item->Y>y2 )) &&
+        (ParcNode->Item->Visible))
+     {
+        SetSurfView(&CurSurf,&V1);
+        m_GraphCtxt->PutSurf(ParcNode->Item->S,ParcNode->Item->X, ParcNode->Item->Y,PUTSURF_NORM);
+     }
    }
    FlyParcNode=FlyList->FirstNode;
    if (FlyParcNode!=NULL) {
       do {
         if (!( FlyParcNode->Item->X2<x1 || FlyParcNode->Item->X1>x2 ||
-	       FlyParcNode->Item->Y2<y1 || FlyParcNode->Item->Y1>y2 )) {
-	  SetSurfView(&CurSurf,&V1);
-	  FlyParcNode->Item->Draw();
-	}
+            FlyParcNode->Item->Y2<y1 || FlyParcNode->Item->Y1>y2 ))
+        {
+            SetSurfView(&CurSurf,&V1);
+            FlyParcNode->Item->Draw();
+        }
         FlyParcNode=FlyParcNode->Next;
       } while (FlyParcNode!=NULL);
    }
@@ -155,10 +175,10 @@ void WinHandler::Redraw(int x1,int y1,int x2,int y2) {
 }
 
 void WinHandler::DrawSurf(DgSurf *DestSurf) {
-   DgSurf SaveSurf;
+   DgSurf SaveSurf __attribute__ ( (aligned (16)));
    DgGetCurSurf(&SaveSurf);
    DgSetCurSurf(DestSurf);
-   m_GraphCtxt->PutSurf(S,0,0,NORM_PUT);
+   m_GraphCtxt->PutSurf(S,DestSurf->MinX,DestSurf->MinY,PUTSURF_NORM);
    if (CurWinNode) CurWinNode->Item->DrawSurf(DestSurf);
    DgSetCurSurf(&SaveSurf);
 }
@@ -175,23 +195,41 @@ void WinHandler::DelAllFly() {
   FlyList->ClearAll();
 }
 
+void WinHandler::DeleteLater(MainWin *MainWinToDelete) {
+   if (CountWinToDelete < MAX_WIN_TO_DELETE_COUNT) {
+     WinToDeleteList[CountWinToDelete] = MainWinToDelete;
+     CountWinToDelete++;
+   }
+}
+
+void WinHandler::DeleteMainWinToDeleteLater()
+{
+    for (unsigned int i=0; i <CountWinToDelete; i++)
+    {
+        delete WinToDeleteList[i];
+        WinToDeleteList[i] = nullptr;
+    }
+    CountWinToDelete = 0;
+}
+
 //****** class MainWin *******************
 //****************************************
 
-MainWin::MainWin(int XWin,int YWin,int Larg,int Haut,char *label,
-         WinHandler *WH) {
-   if (Haut>GetMaxResVSetSurf()) return;
-   if (!CreateSurf(&S,Larg,Haut,WH->S->BitsPixel)) return;
+MainWin::MainWin(int x,int y,int width,int height,const char *label,WinHandler *WH) {
+   if (height>GetMaxResVSetSurf()) return;
+   if (!CreateSurf(&S,width,height,WH->S->BitsPixel)) return;
    ChList = new List;
    if (label) Label=label;
    else Label="";
+   MyMenu = nullptr;
    MWWinHand=WH;
    m_GraphCtxt=WH->m_GraphCtxt;
-   X=XWin; Y=YWin;
-   X2=X+(LargHz=Larg); Y2=Y+(HautVt=Haut);
+   X=x; Y=y;
+   X2=X+(Width=width); Y2=Y+(Height=height);
    DefaultActiv=1;
    ValidDef=0; ActivMenu=0; MyMenu=NULL;
    MWNode=WH->AddMainWin(this);
+   lastMWNode = nullptr;
    if (!(WH->CurWinNode)) {
      Visible=Focus=1;
      WH->CurWinNode=MWNode;
@@ -203,14 +241,15 @@ MainWin::MainWin(int XWin,int YWin,int Larg,int Haut,char *label,
    VActiv.MaxY=S->ResV-11-FntHaut;
    MainWin::Draw();
    if (Focus) MWWinHand->Redraw(X,Y,X2,Y2);
+   AllowMove = true;
 }
 
 MainWin::~MainWin() {
    if (ChList) delete ChList;
-   MWWinHand->WinList->Delete(MWNode);
    if (MWNode==MWWinHand->CurWinNode) {
      MWWinHand->CurWinNode=NULL; m_GraphCtxt->WinStopScan=1; }
-   DestroySurf(S);
+   MWWinHand->WinList->Delete(MWNode);
+   if (S->rlfb != 0) DestroySurf(S);
    MWWinHand->Redraw(X,Y,X2,Y2);
 }
 
@@ -268,15 +307,15 @@ void MainWin::Scan() {
         if (ChList->CurNode!=CurFocusNode && ChList->CurNode->Item->Visible)
             ChList->CurNode->Item->Scan();
         if (m_GraphCtxt->WinStopScan) { m_GraphCtxt->WinStopScan=0; return; }
-	ChList->GoNextNode();
+        ChList->GoNextNode();
      } while (ChList->CurNode!=NULL);
    }
 }
 
 void MainWin::Draw() {
-   DgSurf SaveSurf;
-   DgView SaveView,V1;
-   Node *ParcNode,*Next;
+   DgSurf SaveSurf __attribute__ ( (aligned (16)));
+   DgView V1;
+   Node *ParcNode;
 
    DgGetCurSurf(&SaveSurf);
 
@@ -319,8 +358,8 @@ void MainWin::Draw() {
 }
 
 void MainWin::Redraw(int x1,int y1,int x2,int y2) {
-   DgSurf SaveSurf;
-   Node *ParcNode,*Next;
+   DgSurf SaveSurf __attribute__ ( (aligned (16)));
+   Node *ParcNode;
    DgView V1;
    int PlusX=X+VActiv.OrgX,PlusY=Y+VActiv.OrgY;
 
@@ -374,7 +413,7 @@ void MainWin::Redraw() {
 }
 
 void MainWin::DrawSurf(DgSurf *DestSurf) {
-   DgSurf SaveSurf;
+   DgSurf SaveSurf __attribute__ ( (aligned (16)));
    DgView SaveView;
    Node *ParcNode;
 
@@ -418,11 +457,30 @@ void MainWin::SetNextFocus() {
    MWWinHand->DelAllFly();
 }
 
+
+void MainWin::ShowModal() {
+	// already the current MainWin
+	if (MWWinHand->CurWinNode == MWNode)
+		return;
+	lastMWNode = MWWinHand->CurWinNode;
+	Enable();
+}
+
+void MainWin::HideModal() {
+	if (lastMWNode == nullptr)
+		return;
+	Disable();
+	lastMWNode->Item->Enable();
+	lastMWNode = nullptr;
+	Hide();
+}
+
 void MainWin::Enable() {
    NodeWin *OldWin=MWWinHand->CurWinNode;
    MWWinHand->MoveCurWin=0;
    ValidDef=0;
-   if (!MWWinHand->FlyList->Empty()) MWWinHand->DelAllFly();
+   if (MWWinHand->FlyList != NULL && !MWWinHand->FlyList->Empty())
+	  MWWinHand->DelAllFly();
    if (OldWin!=MWNode) {
      ClearKeyCircBuff();
      ClearAsciiCircBuff();
@@ -465,6 +523,10 @@ void MainWin::Disable() {
    }
 }
 
+void MainWin::DeleteLater() {
+    MWWinHand->DeleteLater(this);
+}
+
 void MainWin::Show() {
    if (!Visible) {
      Visible=1;
@@ -480,11 +542,11 @@ void MainWin::Hide() {
    }
 }
 
-void MainWin::Move(int NouvX,int NouvY) {
+void MainWin::Move(int NewX,int NewY) {
    int oldX=X,oldY=Y,oldX2=X2,oldY2=Y2;
-   if (X!=NouvX || Y!=NouvY) {
-     X=NouvX; Y=NouvY;
-     X2=X+LargHz; Y2=Y+HautVt;
+   if (X!=NewX || Y!=NewY) {
+     X=NewX; Y=NewY;
+     X2=X+Width; Y2=Y+Height;
      if (Visible) {
        MWWinHand->Redraw(oldX,oldY,oldX2,oldY2);
        MWWinHand->Redraw(X,Y,X2,Y2); }
@@ -496,7 +558,7 @@ void MainWin::Move(int NouvX,int NouvY) {
 Child::Child(int x1,int y1,int x2,int y2,MainWin *Father,ContBox *CBox) {
    Main=Father;
    m_GraphCtxt=Main->m_GraphCtxt;
-
+   MsIn = LastMsIn = 0;
    MainCBox=CBox;
    Visible=1;
    if (MainCBox && MainCBox->Main==Father) {
@@ -522,6 +584,7 @@ Child::Child(int x1,int y1,int x2,int y2,MainWin *Father,ContBox *CBox) {
    OnMsClick = NULL;
    OnMsDoubleClick = NULL;
    OnMouseWheel = NULL;
+   ReactMsInOut = true;
 }
 
 Child::~Child() {
@@ -583,8 +646,27 @@ void Child::Scan() {
    X2Ch=XN+XC2; Y2Ch=YN+YC2;
    X1VA=XN+MyVActiv->MinX; Y1VA=YN+MyVActiv->MinY;
    X2VA=XN+MyVActiv->MaxX; Y2VA=YN+MyVActiv->MaxY;
-   MsIn=(m_GraphCtxt->In(X1Ch,Y1Ch,X2Ch,Y2Ch,MsX,MsY) &&
-      m_GraphCtxt->In(X1VA,Y1VA,X2VA,Y2VA,MsX,MsY));
+   MsIn=(m_GraphCtxt->In(X1Ch,Y1Ch,X2Ch,Y2Ch,MsX,MsY) && m_GraphCtxt->In(X1VA,Y1VA,X2VA,Y2VA,MsX,MsY));
+   // mouse enter ?
+   if (!LastMsIn && MsIn)
+   {
+      LastMsZ = MsZ; // start saving mouse wheel
+      MsEnter();
+      if(OnMsIn != NULL) OnMsIn(MsXDown-XN-XC1, MsYDown-YN-YC1);
+   }
+   // mouse leave ?
+   if (LastMsIn && !MsIn) {
+      MsLeave();
+      if (OnMsOut != NULL)
+        OnMsOut(MsXDown-XN-XC1, MsYDown-YN-YC1);
+   }
+   // mouse wheel event ?
+   if (LastMsIn && MsIn && LastMsZ != MsZ) {
+       MsWheel(LastMsZ - MsZ);
+       if (OnMouseWheel != NULL)
+         OnMouseWheel(LastMsZ - MsZ);
+       LastMsZ = MsZ;
+   }
    LostMsDown=0;
    if (!Focus)
      LostFocus=(OldFocus)?1:0;
@@ -641,6 +723,7 @@ void Child::Scan() {
    // mouse wheel event ?
    if (LastMsIn && MsIn && LastMsZ != MsZ) {
 
+       MsWheel(LastMsZ - MsZ);
        if (OnMouseWheel != NULL)
          OnMouseWheel(LastMsZ - MsZ);
        LastMsZ = MsZ;
@@ -673,38 +756,83 @@ int Child::GetHeight() {
    return YC2 - YC1 + 1;
 }
 
+void Child::MsEnter() {
+}
+
+void Child::MsLeave() {
+}
+
+void Child::MsWheel(int delta) {
+}
 
 //*********** class ContBox ************************************
 //**************************************************************
 
-ContBox::ContBox(int x1,int y1,int x2,int y2,MainWin *Father,char *label)
+ContBox::ContBox(int x1,int y1,int x2,int y2,MainWin *Father,const char *label)
  	: Child(x1,y1,x2,y2,Father,NULL)  {
    if (label) Label=label;
+   ShowContour = true;
    SsChList= new List;
    CurFocusInNode=NULL;
    Label.Changed();
-   VActiv.OrgX=Main->VActiv.OrgX+XC1+3; VActiv.OrgY=Main->VActiv.OrgY+YC1+3;
-   VActiv.MinX=VActiv.MinY=0;
-   VActiv.MaxX=XC2-XC1-6;
-   VActiv.MaxY=YC2-YC1-FntHaut-4;
+   ComputeView();
    Redraw();
+}
+
+void ContBox::ComputeView(bool first) {
+    int OldOrgx=0, OldOrgy=0;
+
+    // Compute View will reset org to zero, save it for restoration
+    if (!first) {
+        bool newShowContour = ShowContour;
+        ShowContour = LastShowContour; // restore last to be able to compute org correctly
+        GetOrg(&OldOrgx,&OldOrgy);
+        ShowContour = newShowContour; // restore new value
+    }
+
+    if (ShowContour) {
+       VActiv.OrgX=Main->VActiv.OrgX+XC1+3; VActiv.OrgY=Main->VActiv.OrgY+YC1+3;
+       VActiv.MinX=VActiv.MinY=0;
+       VActiv.MaxX=XC2-XC1-6;
+       VActiv.MaxY=YC2-YC1-FntHaut-4;
+    }
+    else {
+       VActiv.OrgX=Main->VActiv.OrgX+XC1; VActiv.OrgY=Main->VActiv.OrgY+YC1;
+       VActiv.MinX=VActiv.MinY=0;
+       VActiv.MaxX=XC2-XC1;
+       VActiv.MaxY=YC2-YC1;
+    }
+    if (!first) ChgOrg(OldOrgx,OldOrgy);
 }
 
 void ContBox::ChgOrg(int Orgx,int Orgy) {
-   int OldOrgx=VActiv.OrgX-XC1-3-Main->VActiv.OrgX,
-       OldOrgy=VActiv.OrgY-YC1-3-Main->VActiv.OrgY;
+   int OldOrgx=0, OldOrgy=0;
+   GetOrg(&OldOrgx,&OldOrgy);
+
    if (OldOrgx==Orgx && OldOrgy==Orgy) return;
-   VActiv.OrgX=XC1+3+Main->VActiv.OrgX+Orgx;
-   VActiv.OrgY=YC1+3+Main->VActiv.OrgY+Orgy;
+   VActiv.OrgX=(ShowContour) ? (XC1+3+Main->VActiv.OrgX+Orgx) : (XC1+Main->VActiv.OrgX+Orgx);
+   VActiv.OrgY=(ShowContour) ? (YC1+3+Main->VActiv.OrgY+Orgy) : (YC1+Main->VActiv.OrgY+Orgy);
    VActiv.MinX=-Orgx;
    VActiv.MinY=-Orgy;
-   VActiv.MaxX=XC2-XC1-6-Orgx; VActiv.MaxY=YC2-YC1-4-FntHaut-Orgy;
+   VActiv.MaxX=(ShowContour) ? (XC2-XC1-6-Orgx) : (XC2-XC1-Orgx);
+   VActiv.MaxY=(ShowContour) ? (YC2-YC1-4-FntHaut-Orgy) : (YC2-YC1-Orgy);
    Redraw();
 }
 
+void ContBox::SetShowContour(bool showContour) {
+    if (ShowContour != showContour) {
+       LastShowContour = ShowContour;
+       ShowContour = showContour;
+       ComputeView(false);
+       Redraw();
+    }
+};
+
 void ContBox::GetOrg(int *Orgx,int *Orgy) {
-   *Orgx=VActiv.OrgX-XC1-3-Main->VActiv.OrgX;
-   *Orgy=VActiv.OrgY-YC1-3-Main->VActiv.OrgY;
+   if (Orgx!=nullptr)
+     *Orgx=(ShowContour) ? (VActiv.OrgX-XC1-3-Main->VActiv.OrgX) : (VActiv.OrgX-XC1-Main->VActiv.OrgX);
+   if (Orgy!=nullptr)
+     *Orgy=(ShowContour) ? (VActiv.OrgY-YC1-3-Main->VActiv.OrgY) : (VActiv.OrgY-YC1-Main->VActiv.OrgY);
 }
 
 ContBox::~ContBox() {}
@@ -713,7 +841,7 @@ Node * ContBox::AddChild(Child *child) {
    return (SsChList->Add(child)); }
 
 void ContBox::Draw() {
-   DgSurf SaveSurf;
+   DgSurf SaveSurf __attribute__ ( (aligned (16)));
    DgView V1;
    Node *ParcNode;
    int lgTxt=WidthText(Label.StrPtr);
@@ -723,16 +851,18 @@ void ContBox::Draw() {
    SetSurfView(&CurSurf,&Main->VActiv);
 
    m_GraphCtxt->bar(XC1,YC1,XC2,YC2,m_GraphCtxt->WinGris);
-   m_GraphCtxt->rect(XC1+1,YC1,XC2,YC2-4-1,m_GraphCtxt->WinGrisC);
-   m_GraphCtxt->rect(XC1,YC1+1,XC2-1,YC2-4,m_GraphCtxt->WinGrisF);
-   if (FntSens) {
-     m_GraphCtxt->bar(XC2-lgTxt+7,YC2-FntHaut,XC2-4,YC2,m_GraphCtxt->WinGris);
-     FntX=XC2-6;   FntY=YC2-FntHighPos; FntCol=m_GraphCtxt->WinNoir;
-     m_GraphCtxt->OutText(Label.StrPtr);
-   } else {
-     m_GraphCtxt->bar(XC1+4,YC2-FntHaut,XC1+lgTxt+7,YC2,m_GraphCtxt->WinGris);
-     FntX=XC1+6;   FntY=YC2-FntHighPos; FntCol=m_GraphCtxt->WinNoir;
-     m_GraphCtxt->OutText(Label.StrPtr);
+   if (ShowContour) {
+       m_GraphCtxt->rect(XC1+1,YC1,XC2,YC2-4-1,m_GraphCtxt->WinGrisC);
+       m_GraphCtxt->rect(XC1,YC1+1,XC2-1,YC2-4,m_GraphCtxt->WinGrisF);
+       if (FntSens) {
+          m_GraphCtxt->bar(XC2-lgTxt+7,YC2-FntHaut,XC2-4,YC2,m_GraphCtxt->WinGris);
+          FntX=XC2-6;   FntY=YC2-FntHighPos; FntCol=m_GraphCtxt->WinNoir;
+          m_GraphCtxt->OutText(Label.StrPtr);
+       } else {
+          m_GraphCtxt->bar(XC1+4,YC2-FntHaut,XC1+lgTxt+7,YC2,m_GraphCtxt->WinGris);
+          FntX=XC1+6;   FntY=YC2-FntHighPos; FntCol=m_GraphCtxt->WinNoir;
+          m_GraphCtxt->OutText(Label.StrPtr);
+       }
    }
 
    SetSurfInView(&CurSurf,&VActiv);
@@ -741,12 +871,12 @@ void ContBox::Draw() {
    ParcNode=SsChList->Nodes;  //Last Node
    if (ParcNode!=NULL) {
       do {
-   	 SetSurfView(&CurSurf,&V1);
-         if (ParcNode!=CurFocusInNode && ParcNode->Item->Visible)
-	   ParcNode->Item->Draw();
-         ParcNode=ParcNode->Prev;
-       } while (ParcNode!=NULL);
-     }
+        SetSurfView(&CurSurf,&V1);
+        if (ParcNode!=CurFocusInNode && ParcNode->Item->Visible)
+	      ParcNode->Item->Draw();
+        ParcNode=ParcNode->Prev;
+      } while (ParcNode!=NULL);
+   }
    if ((ParcNode=CurFocusInNode)) {
      SetSurfView(&CurSurf,&V1);
      if (ParcNode->Item->Visible) ParcNode->Item->Draw();
@@ -758,10 +888,12 @@ void ContBox::Draw() {
 void ContBox::Redraw(int x1,int y1,int x2,int y2) {
    int PlusX=VActiv.OrgX-MyVActiv->OrgX,
        PlusY=VActiv.OrgY-MyVActiv->OrgY;
-   if (x1>VActiv.MaxX && y1>VActiv.MaxY &&
-       x2<VActiv.MinX && y2<VActiv.MinY) return;
-   if (x1<VActiv.MinX) x1=VActiv.MinX;   if (y1<VActiv.MinY) y1=VActiv.MinY;
-   if (x2>VActiv.MaxX) x2=VActiv.MaxX;   if (y2>VActiv.MaxY) y2=VActiv.MaxY;
+   if (x1>VActiv.MaxX || y1>VActiv.MaxY ||
+       x2<VActiv.MinX || y2<VActiv.MinY) return;
+   if (x1<VActiv.MinX) x1=VActiv.MinX;
+   if (y1<VActiv.MinY) y1=VActiv.MinY;
+   if (x2>VActiv.MaxX) x2=VActiv.MaxX;
+   if (y2>VActiv.MaxY) y2=VActiv.MaxY;
    Main->Redraw(x1+PlusX,y1+PlusY, x2+PlusX,y2+PlusY);
 }
 
@@ -897,7 +1029,7 @@ void ContBox::SetPrevFocus() {
 
 //*************** class Button ************************************
 //*****************************************************************
-Button::Button(int x1,int y1,int x2,int y2,MainWin *Father,char *label,
+Button::Button(int x1,int y1,int x2,int y2,MainWin *Father,const char *label,
    char def,char Echap,ContBox *CBox) : Child(x1,y1,x2,y2,Father,CBox)  {
    CanDefault=1;
    Click=NULL;
@@ -922,7 +1054,7 @@ Button::~Button() { }
 
 void Button::Draw() {
    DgView V1;
-   m_GraphCtxt->bar(XC1,YC1,XC2,YC2, m_GraphCtxt->WinGris);
+   m_GraphCtxt->bar(XC1,YC1,XC2,YC2,(MsIn == 0 || (MsIn == 1 && !ReactMsInOut)) ? m_GraphCtxt->WinGris : m_GraphCtxt->WinGrisC);
    if (Etat) m_GraphCtxt->CadAppWin(XC1,YC1,XC2,YC2);
    else m_GraphCtxt->CadWin(XC1,YC1,XC2,YC2);
    if (Focus)
@@ -948,27 +1080,43 @@ void Button::Draw() {
 void Button::Scan() {
    int Redr=0;
    Child::Scan();
-   if (MsDown && (!Focus)) {
+   if (MsDown) {
       Etat=(MsIn)?1:0;
-      SetFocus();
-      }
+	  if (!Focus) SetFocus();
+      Redr = 1;
+   }
    if ( (Etat && (!MsIn))	     ||
         (MsDown && Etat && (!MsIn))  ||
         ((!MsDown) && Etat)	     ||
         ((!Focus) && Etat) ) {
      Etat=0; Redr=1; }
+   if (Focus && Etat && MsDown && MsIn) { Etat=1; Redr=1; }
    if (MsDown && (!Etat) && MsIn) { Etat=1; Redr=1; }
    if (Label.Changed()) Redr=1;
-   if (LostMsDown && MsIn) {
-     UnsetFocus(); Redraw(); Validate(); return; }
+   if (LostMsDown) {
+   	  Redr = 1;
+	  //UnsetFocus();
+	  if(MsIn) { Validate(); }
+   }
    if (Redr) Redraw();
+}
+
+void Button::MsEnter() {
+    if (ReactMsInOut && m_GraphCtxt->WinFreeMs)
+        Redraw();
+}
+
+void Button::MsLeave() {
+    if (ReactMsInOut && m_GraphCtxt->WinFreeMs)
+        Redraw();
 }
 
 void Button::SetFocus() {
    if (!Focus) {
      Child::SetFocus();
 	 Redraw();
-   }}
+   }
+}
 
 void Button::UnsetFocus() {
    if (Focus) {
@@ -1100,7 +1248,7 @@ void ImgButton::Validate() {
 }
 //**************** class Label ************************************
 //*****************************************************************
-Label::Label(int x1,int y1,int x2,int y2,MainWin *Father,char *text,
+Label::Label(int x1,int y1,int x2,int y2,MainWin *Father,const char *text,
    int text_aj,ContBox *CBox) :  Child(x1,y1,x2,y2,Father,CBox)  {
    Text_AJ=text_aj;
    if (text) Text=text;
@@ -1150,7 +1298,7 @@ TextBox::TextBox(int x1,int y1,int x2,int y2,MainWin *Father,char *deftext,
    AsciiPressed=KeyPressed=NULL;
    FocusLost=ValidateText=NULL;
    Insert=1;
-   MaxLargText=XC2-XC1-7;
+   MaxWidthText=XC2-XC1-7;
    if (deftext) Text=deftext;
    Text.Changed();
    TextCatInBox();
@@ -1249,7 +1397,7 @@ void TextBox::Scan() {
           } else cstr=Text.StrPtr;
 	  TestStr=cstr;
           TestPosCursor=TestStr.AddCursChar(PosCursor,Main->Ascii,Insert);
-	  if (WidthText(TestStr.StrPtr)<(MaxLargText)) {
+	  if (WidthText(TestStr.StrPtr)<(MaxWidthText)) {
 	    Text.AddCursChar(PosCursor,Main->Ascii,Insert);
 	    PosCursor=TestPosCursor;
 	  }
@@ -1356,10 +1504,10 @@ void TextBox::TextCatInBox() {
    unsigned int len,PosLarg;
 
    if (TextInBox) {
-     if (TextInBox && (WidthText(Text.StrPtr)>=(MaxLargText)))
+     if (TextInBox && (WidthText(Text.StrPtr)>=(MaxWidthText)))
      {
-       PosLarg=PosWidthText(Text.StrPtr,MaxLargText);
-       if (PosLarg && WidthPosText(Text.StrPtr,PosLarg)>=(MaxLargText))
+       PosLarg=PosWidthText(Text.StrPtr,MaxWidthText);
+       if (PosLarg && WidthPosText(Text.StrPtr,PosLarg)>=(MaxWidthText))
          PosLarg--;
        Text.StrPtr[PosLarg]='\0';
      }
@@ -1375,8 +1523,8 @@ void TextBox::CalcTextX() {
           TextX=XC1+8-XC2+LargPos;
         if (TextX-LargPos>=0) {
           TextX=LargPos;
-	  if (TextX>(MaxLargText/2))
-	    TextX-=(MaxLargText/2);
+	  if (TextX>(MaxWidthText/2))
+	    TextX-=(MaxWidthText/2);
 	  else TextX=0;
 	}
       } else {
@@ -1384,8 +1532,8 @@ void TextBox::CalcTextX() {
           TextX=XC2-8-XC1-LargPos;
         if (LargPos+TextX<=0) {
           TextX=-LargPos;
-	  if ((-TextX)>(MaxLargText/2))
-	    TextX+=(MaxLargText/2);
+	  if ((-TextX)>(MaxWidthText/2))
+	    TextX+=(MaxWidthText/2);
 	  else TextX=0;
 	}
       }
@@ -1446,7 +1594,7 @@ void GraphBox::Draw() {
 }
 
 void GraphBox::Scan() {
-   DgSurf SaveSurf;
+   DgSurf SaveSurf __attribute__ ( (aligned (16)));
    DgGetCurSurf(&SaveSurf);
 
    Child::Scan();
@@ -1508,7 +1656,7 @@ int GraphBox::GetHeight() {
 //*****************************************************************
 
 CocheBox::CocheBox(int x1,int y1,int x2,int y2,MainWin *Fath,ContBox *Cont,
-        char *label,char vtrue) : Child(x1,y1,x2,y2,Fath,Cont)  {
+        const char *label,char vtrue) : Child(x1,y1,x2,y2,Fath,Cont)  {
    if (label) Label=label;
    Label.Changed();
    Etat=1; True=vtrue;
@@ -1637,7 +1785,7 @@ CocheBox& CocheBox::operator=(char ctrue) {
 //*****************************************************************
 
 OptionButt::OptionButt(int x1,int y1,int x2,int y2,MainWin *Fath,ContBox *Cont,
-        char *label,char vtrue) : Child(x1,y1,x2,y2,Fath,Cont)  {
+        const char *label,char vtrue) : Child(x1,y1,x2,y2,Fath,Cont)  {
    if (label) Label=label;
    Label.Changed();
    Etat=1; True=vtrue;
@@ -1652,7 +1800,7 @@ void OptionButt::Draw() {
    DgView V1;
    int hlgtext;
    int x1,y1,x2,y2;
-   int Pt[16];
+   int Pt[16] = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
    int ListPt[9]={ 8,(int)&Pt[0], (int)&Pt[2], (int)&Pt[4], (int)&Pt[6],
    		     (int)&Pt[8], (int)&Pt[10], (int)&Pt[12], (int)&Pt[14] };
 
@@ -1668,7 +1816,7 @@ void OptionButt::Draw() {
      Pt[4 ]= x2+ 0; Pt[5 ]= y1+ 4;     Pt[6 ]= x2+ 0; Pt[7 ]= y2- 4;
      Pt[8 ]= x2- 4; Pt[9 ]= y2+ 0;     Pt[10]= x1+ 4; Pt[11]= y2+ 0;
      Pt[12]= x1+ 0; Pt[13]= y2- 4;     Pt[14]= x1+ 0; Pt[15]= y1+ 4;
-     if (Etat) m_GraphCtxt->Poly(&ListPt,NULL,POLY_SOLID,m_GraphCtxt->WinBlanc);
+     if (Etat) m_GraphCtxt->Poly(&ListPt,NULL,POLY16_SOLID,m_GraphCtxt->WinBlanc);
      if (True) {
        m_GraphCtxt->bar(XC2-8,YC2-12,XC2-6,YC2-8,m_GraphCtxt->WinNoir);
        m_GraphCtxt->bar(XC2-9,YC2-11,XC2-5,YC2-9,m_GraphCtxt->WinNoir); }
@@ -1707,7 +1855,7 @@ void OptionButt::Draw() {
      Pt[8 ]= x2- 4; Pt[9 ]= y2+ 0;     Pt[10]= x1+ 4; Pt[11]= y2+ 0;
      Pt[12]= x1+ 0; Pt[13]= y2- 4;     Pt[14]= x1+ 0; Pt[15]= y1+ 4;
      if (Etat)
-       m_GraphCtxt->Poly(&ListPt,NULL,POLY_SOLID,m_GraphCtxt->WinBlanc);
+       m_GraphCtxt->Poly(&ListPt,NULL,POLY16_SOLID,m_GraphCtxt->WinBlanc);
      m_GraphCtxt->Line((void*)ListPt[1],(void*)ListPt[2],m_GraphCtxt->WinGrisC);
      m_GraphCtxt->Line((void*)ListPt[2],(void*)ListPt[3],m_GraphCtxt->WinGrisC);
      m_GraphCtxt->Line((void*)ListPt[3],(void*)ListPt[4],m_GraphCtxt->WinGrisC);
@@ -1843,7 +1991,7 @@ ListBox::ListBox(int x1,int y1,int x2,int y2,MainWin *Father,ListString *ls,Cont
    xbth=x2-14; ybth=y2-14;
    xbtb=x2-14; ybtb=y1+2;
    YPosBar=0;
-   if ((scrollact=(LStr->NbElement()>MaxNbItem && XC2-XC1>30 && YC2-YC1>64))) {
+   if ((scrollact=(LStr->NbElement()>(int)MaxNbItem && XC2-XC1>30 && YC2-YC1>64))) {
      HautBar=((ybth-ybtb-14)*MaxNbItem)/LStr->NbElement();
      if (HautBar<8) HautBar=8;
      YPosBar=((ybth-ybtb-14-HautBar)*FirstInd)/(LStr->NbElement()-MaxNbItem);
@@ -1867,7 +2015,7 @@ void ListBox::Draw() {
    SetSurfInView(&CurSurf,&V1);
 
    ViewClearText(&V1); FntY--;
-   for (i=FirstInd;i<FirstInd+MaxNbItem;i++) {
+   for (i=FirstInd;i<FirstInd+(int)MaxNbItem;i++) {
      if (i>=nb || i<0) break;
      if (i==PosCursor) {
        m_GraphCtxt->bar(XC1+3-V1.OrgX+MyVActiv->OrgX,YC2-FntHaut-4-(i-FirstInd)*(FntHaut+1)-V1.OrgY+MyVActiv->OrgY,
@@ -2147,8 +2295,24 @@ void ListBox::PgDOWN() {
     Redraw();
 }
 
+void ListBox::MsWheel(int delta) {
+  int OldPosCursor;
+  if (LStr->NbElement() == 0)
+    return;
+  if (PosCursor==-1) PosCursor=0;
+  OldPosCursor = PosCursor;
+  PosCursor += delta;
+  if (PosCursor < 0)
+    PosCursor = 0;
+  if (PosCursor >= LStr->NbElement())
+    PosCursor = LStr->NbElement() - 1;
+  if (AjFirstInd() || OldPosCursor != PosCursor)
+    Redraw();
+}
+
+
 int ListBox::AjFirstInd() {
-   if (PosCursor>=(FirstInd+MaxNbItem)) {
+   if (PosCursor>=(FirstInd+(int)MaxNbItem)) {
      FirstInd=PosCursor-MaxNbItem+1;
      return 1;
    }
@@ -2407,7 +2571,7 @@ void HzScrollBar::Draw() {
 
 void HzScrollBar::Scan() {
    int MyMsX=MsX-Main->X-MyVActiv->OrgX,MyMsY=MsY-Main->Y-MyVActiv->OrgY;
-   int oldPosSynch,canDelaystep,loldval;
+   int oldPosSynch,canDelaystep = 0,loldval;
    char redr=0;
    Child::Scan();
    if (MsDown && (!Focus)) SetFocus();
@@ -2667,6 +2831,12 @@ void HzSlider::Scan() {
    if (redr) {
      Redraw();
    }
+}
+
+void HzSlider::MsWheel(int delta) {
+    HzVal += delta;
+    if (HzVal>HzMaxVal) HzVal = HzMaxVal;
+    if (HzVal<HzMinVal) HzVal = HzMinVal;
 }
 
 void HzSlider::SetFocus() {

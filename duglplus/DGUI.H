@@ -17,9 +17,11 @@ public:
    char Chgd,resv[3];
    char *ExtChgd;
    char *StrPtr;
+   unsigned int ReservedSize;
+   int used;
 public:
-   String(char *s,int MaxSize);
-   String(char *s);
+   String(const char *s,int MaxSize);
+   String(const char *s);
    String(int MaxSize);
    String(const String &S);
    String();
@@ -53,11 +55,11 @@ public:
    friend String operator+(unsigned long long int u, String s1);
    friend String operator+(String s1, char c);
    friend String operator+(char c, String s1);
-   friend String operator+(String s1,char* s);
-   friend String operator+(char* s, String s1);
+   friend String operator+(String s1,const char *s);
+   friend String operator+(const char *s, String s1);
 
    String& operator+=(String s1);
-   String& operator+=(char * s);
+   String& operator+=(const char *s);
    String& operator+=(double d);
    String& operator+=(int i);
    String& operator+=(unsigned int u);
@@ -66,7 +68,7 @@ public:
    String& operator+=(char c);
 
    String& operator=(String s1);
-   String& operator=(char *s);
+   String& operator=(const char *s);
    String& operator=(double d);
    String& operator=(int i);
    String& operator=(unsigned int u);
@@ -81,18 +83,18 @@ public:
    bool    operator != (String &S);
    bool    operator == (String &S);
 
-   bool    operator > (char *S);
-   bool    operator < (char *S);
-   bool    operator <= (char *S);
-   bool    operator >= (char *S);
-   bool    operator != (char *S);
-   bool    operator == (char *S);
+   bool    operator > (const char *S);
+   bool    operator < (const char *S);
+   bool    operator <= (const char *S);
+   bool    operator >= (const char *S);
+   bool    operator != (const char *S);
+   bool    operator == (const char *S);
 
    int FindChar(char c, int pos=0);
    String* SubString(int Pos, int Length);
    String* SubString(int Pos, char COpen, char CClose);
-   ListString* Split(char *StrDelim);
-   ListString* Split(char delim);
+   ListString* Split(const char *StrDelim);
+   ListString* Split(char delim, bool addEmpty = true);
    ListString* SplitPos(int Pos,char delim);
    ListString* SplitPos(int Pos,char *StrDelim);
    void DelSpacesTabs();
@@ -124,19 +126,19 @@ struct NodeString {
 class ListString {
 public:
    ListString();
-   ListString(int NbStr,char *Str[]);
+   ListString(int NbStr,const char *Str[]);
    ~ListString();
    ListString(ListString &S);   // constructeur de copie
 
    int    Add(String *Str);
-   int    Add(char *str);
+   int    Add(const char *str);
    int    Insert(int index,String *Str);
-   int    Insert(int index,char *str);
+   int    Insert(int index,const char *str);
    int    Delete(String *Str, int POS=0);
-   int    Delete(char *str, int POS=0);
+   int    Delete(const char *str, int POS=0);
    int    Delete(int index);
    int    Index(String *Str, int POS=0);
-   int    Index(char *str, int POS=0);
+   int    Index(const char *str, int POS=0);
    void   Sort(bool bAsc = true);
 
    void   ClearListStr();
@@ -224,12 +226,25 @@ public:
    void (*Clear)(int clrcol);
    void (*ClearSurf)(int clrcol);
    void (*bar)(int X1,int Y1,int X2,int Y2,int bcol);
+   void (*InBar)(int X1,int Y1,int X2,int Y2,int bcol);
    void (*line)(int X1,int Y1,int X2,int Y2,int LgCol);
    void (*cputpixel)(int X,int Y,int Col);
    void (*rectmap)(int X1,int Y1,int X2,int Y2,int rcol,unsigned int rmap);
    void (*rect)(int X1,int Y1,int X2,int Y2,int rcol);
    void (*PutSurf)(DgSurf *S,int X,int Y,int PType);
    void (*PutMaskSurf)(DgSurf *S,int X,int Y,int PType);
+   void (*PutSurfBlnd)(DgSurf *S,int X,int Y,int PType,int colBlnd);
+   void (*PutMaskSurfBlnd)(DgSurf *S,int X,int Y,int PType,int colBlnd);
+   void (*PutSurfTrans)(DgSurf *S,int X,int Y,int PType,int trans);
+   void (*PutMaskSurfTrans)(DgSurf *S,int X,int Y,int PType,int trans);
+
+   void (*ResizeViewSurf)(DgSurf *SSrcSurf, int swapHz, int swapVt);
+   void (*MaskResizeViewSurf)(DgSurf *SSrcSurf, int swapHz, int swapVt);
+   void (*TransResizeViewSurf)(DgSurf *SSrcSurf, int swapHz, int swapVt, int transparency);
+   void (*MaskTransResizeViewSurf)(DgSurf *SSrcSurf, int swapHz, int swapVt, int transparency);
+   void (*BlndResizeViewSurf)(DgSurf *SSrcSurf, int swapHz, int swapVt, int colBlnd);
+   void (*MaskBlndResizeViewSurf)(DgSurf *SSrcSurf, int swapHz, int swapVt, int colBlnd);
+
    void (*Line)(void *Point1,void *Point2,int col);
    void (*Poly)(void *ListPt, DgSurf *SS, unsigned int TypePoly, int ColPoly);
    // low-level font
@@ -243,6 +258,7 @@ public:
 
 
 //*********** class WinHandler *********************************
+#define MAX_WIN_TO_DELETE_COUNT 32
 class WinHandler {
    friend class MainWin;
 public:
@@ -250,11 +266,14 @@ public:
    CGraphContext *m_GraphCtxt;
    ListWin *WinList;
    ListFly *FlyList;
+   MainWin *WinToDeleteList[MAX_WIN_TO_DELETE_COUNT];
+   unsigned int CountWinToDelete;
    NodeWin *CurWinNode;
    Node *SaveFocusCurWin;
    int BackCol;
    unsigned int AsciiFLAG,KeyFLAG;
    unsigned char Ascii,Key;
+   bool DeleteAllFly;
 private:
    int DMsX,DMsY,MoveCurWin;
 public:
@@ -266,7 +285,10 @@ public:
    void DrawSurf(DgSurf *DestSurf);
    void DelAfterFlyObj(FlyObj *Fly);
    void DelAllFly();
+   void EnableDelAllFly();
+   void DeleteLater(MainWin *MainWinToDelete);
 protected:
+   void DeleteMainWinToDeleteLater(); // called internally in scan
    NodeWin * AddMainWin(MainWin *MainW);
 };
 
@@ -283,17 +305,19 @@ public:
    CGraphContext *m_GraphCtxt;
    Node *CurFocusNode,*DefNode,*EchapNode;
    int  X,Y,X2,Y2;
-   int LargHz,HautVt;
+   int Width,Height;
    DgSurf *S;
    DgView VActiv;
    unsigned int AsciiFLAG,KeyFLAG;
    unsigned char Ascii,Key;
    char DefaultActiv,Chgd,Visible,Focus,ValidDef,ActivMenu;
+   bool AllowMove;
 protected:
    List *ChList;
    NodeWin *MWNode;
+   NodeWin *lastMWNode;
 public:
-   MainWin(int XWin,int YWin,int Larg,int Haut,char *label,WinHandler *WH);
+   MainWin(int x,int y,int width,int height,const char *label,WinHandler *WH);
    ~MainWin();
    void Draw();
    void Redraw(int x1,int y1,int x2,int y2);
@@ -303,9 +327,12 @@ public:
    void SetNextFocus();
    void Enable();
    void Disable();
+   void ShowModal();
+   void HideModal();
    void Show();
    void Hide();
-   void Move(int NouvX,int NouvY);
+   void Move(int NewX,int NewY);
+   void DeleteLater(); // required when some events could delete the MainWin itself
 protected:
    Node * AddChild(Child *child);
 };
@@ -324,7 +351,7 @@ public:
    char    Focus,
            MsDown;
    char    Default,CanDefault,MsIn,Visible,Type,DblClick,LostFocus,LostMsDown;
-// events: all x,y coordinates are relative to Child View(widget)
+   bool    ReactMsInOut;
    void (*OnMsDown)(int x, int y);
    void (*OnMsUp)(int x, int y, bool UpInside);
    void (*OnMsIn)(int x, int y);
@@ -340,7 +367,7 @@ protected:
    DgView	  *MyVActiv;
 public:
    Child(int x1,int y1,int x2,int y2,MainWin *Father,ContBox *CBox);
-   ~Child();
+   virtual ~Child();
    virtual void SetFocus();
    virtual void UnsetFocus();
    virtual void Draw();
@@ -352,6 +379,9 @@ public:
    virtual void Hide();
    virtual int  GetWidth();
    virtual int  GetHeight();
+   virtual void MsEnter();
+   virtual void MsLeave();
+   virtual void MsWheel(int delta);
 };
 
 //*********** class ContBox ************************************
@@ -364,8 +394,10 @@ public:
    DgView VActiv;
 protected:
    List *SsChList;
+   bool ShowContour;
+   bool LastShowContour;
 public:
-   ContBox(int x1,int y1,int x2,int y2,MainWin *Father,char *label);
+   ContBox(int x1,int y1,int x2,int y2,MainWin *Father,const char *label);
    ~ContBox();
    void Draw();
    void Redraw(int x1,int y1,int x2,int y2);
@@ -378,8 +410,11 @@ public:
    void SetPrevFocus();
    void ChgOrg(int Orgx,int Orgy);
    void GetOrg(int *Orgx,int *Orgy);
+   void SetShowContour(bool showContour);
+   bool GetShowContour() { return ShowContour; };
 protected:
    Node * AddChild(Child *child);
+   void ComputeView(bool first = true);
 };
 
 //*************** class Button ************************************
@@ -389,7 +424,7 @@ public:
    char Etat;
    void (*Click)();
 public:
-   Button(int x1,int y1,int x2,int y2,MainWin *Father,char *label,
+   Button(int x1,int y1,int x2,int y2,MainWin *Father,const char *label,
           char def,char Echap,ContBox *CBox = NULL);
    ~Button();
    void Draw();
@@ -397,6 +432,8 @@ public:
    void SetFocus();
    void UnsetFocus();
    void Validate();
+   void MsEnter();
+   void MsLeave();
 };
 
 //*************** class ImgButton ************************************
@@ -431,7 +468,7 @@ public:
    String Text;
    int Text_AJ;
 public:
-   Label(int x1,int y1,int x2,int y2,MainWin *Father,char *text,int text_aj,ContBox *CBox = NULL);
+   Label(int x1,int y1,int x2,int y2,MainWin *Father, const char *text,int text_aj, ContBox *CBox = NULL);
    ~Label();
    void Draw();
    void Scan();
@@ -446,7 +483,7 @@ class TextBox : public Child {
    char Insert,password,resv[2];
 public:
    char TextInBox,charpw,resv2[2];
-   unsigned int MaxLargText;
+   unsigned int MaxWidthText;
 public:
    String Text;
    void (*AsciiPressed)(unsigned char *Ascii,unsigned int TAsciiFLAG);
@@ -509,7 +546,7 @@ public:
    char True;
    void (*Changed)(char vtrue);
 public:
-   CocheBox(int x1,int y1,int x2,int y2,MainWin *Fath,ContBox *Cont,char *label,char vtrue);
+   CocheBox(int x1,int y1,int x2,int y2,MainWin *Fath,ContBox *Cont,const char *label,char vtrue);
    ~CocheBox();
    void Draw();
    void Scan();
@@ -529,7 +566,7 @@ public:
    char True;
    void (*Changed)(char vtrue);
 public:
-   OptionButt(int x1,int y1,int x2,int y2,MainWin *Fath,ContBox *Cont,char *label,char vtrue);
+   OptionButt(int x1,int y1,int x2,int y2,MainWin *Fath,ContBox *Cont,const char *label,char vtrue);
    ~OptionButt();
    void Draw();
    void Scan();
@@ -568,6 +605,7 @@ public:
    void EnsureVisible(int index);
    void PgUP();
    void PgDOWN();
+   void MsWheel(int delta);
 protected:
    int  AjFirstInd();
 };
@@ -645,6 +683,7 @@ public:
    int  GetVal();
    void SetMinMaxVal(int MinVal,int MaxVal);
    void GetMinMaxVal(int *MinVal,int *MaxVal);
+   void MsWheel(int delta);
    HzSlider& operator=(int NewVal);
 };
 

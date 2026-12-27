@@ -89,7 +89,7 @@ void MsgBoxClickOk() {
    CptMsgBx--;
    if (TbMsgBox[CptMsgBx].LastCurWinNode) TbMsgBox[CptMsgBx].LastCurWinNode->Item->Enable();
    if (TbMsgBox[CptMsgBx].ClickOk) TbMsgBox[CptMsgBx].ClickOk();
-   if (TbMsgBox[CptMsgBx].MsgBoxWin) delete TbMsgBox[CptMsgBx].MsgBoxWin;
+   if (TbMsgBox[CptMsgBx].MsgBoxWin) TbMsgBox[CptMsgBx].MsgBoxWin->DeleteLater();
    bzero(&TbMsgBox[CptMsgBx],sizeof(MessageBoxInfo));
 }
 
@@ -97,7 +97,7 @@ void MsgBoxClickNo() {
    CptMsgBx--;
    if (TbMsgBox[CptMsgBx].LastCurWinNode) TbMsgBox[CptMsgBx].LastCurWinNode->Item->Enable();
    if (TbMsgBox[CptMsgBx].ClickNo) TbMsgBox[CptMsgBx].ClickNo();
-   if (TbMsgBox[CptMsgBx].MsgBoxWin) delete TbMsgBox[CptMsgBx].MsgBoxWin;
+   if (TbMsgBox[CptMsgBx].MsgBoxWin) TbMsgBox[CptMsgBx].MsgBoxWin->DeleteLater();
    bzero(&TbMsgBox[CptMsgBx],sizeof(MessageBoxInfo));
 }
 
@@ -105,7 +105,7 @@ void MsgBoxClickCancel() {
    CptMsgBx--;
    if (TbMsgBox[CptMsgBx].LastCurWinNode) TbMsgBox[CptMsgBx].LastCurWinNode->Item->Enable();
    if (TbMsgBox[CptMsgBx].ClickCancel) TbMsgBox[CptMsgBx].ClickCancel();
-   if (TbMsgBox[CptMsgBx].MsgBoxWin) delete TbMsgBox[CptMsgBx].MsgBoxWin;
+   if (TbMsgBox[CptMsgBx].MsgBoxWin) TbMsgBox[CptMsgBx].MsgBoxWin->DeleteLater();
    bzero(&TbMsgBox[CptMsgBx],sizeof(MessageBoxInfo));
 }
 
@@ -130,8 +130,8 @@ typedef struct {
 
 FilesBoxInfo FileBox;
 char *defNomOk="Ok",*defNomCancel="Cancel";
-char *LNmType[]= { "All files(*.*)" };
-char *LMskType[]= { "*.*" };
+const char *LNmType[]= { "All files(*.*)" };
+const char *LMskType[]= { "*.*" };
 ListString LSDefTypes(1,LNmType),LSDefMaskTypes(1,LMskType);
 
 void FilesBoxClickOk(),FilesBoxClickCancel();
@@ -251,14 +251,14 @@ void FilesBoxClickOk() {
      *S+=FileBox.TxBNom->Text;
    if (FileBox.LastCurWinNode) FileBox.LastCurWinNode->Item->Enable();
    if (FileBox.ClickOk) FileBox.ClickOk(S,typesel);
-   if (FileBox.FilesBoxWin) delete FileBox.FilesBoxWin;
+   if (FileBox.FilesBoxWin) FileBox.FilesBoxWin->DeleteLater();
    delete S;
 }
 
 void FilesBoxClickCancel() {
    if (FileBox.LastCurWinNode) FileBox.LastCurWinNode->Item->Enable();
    if (FileBox.ClickCancel) FileBox.ClickCancel();
-   if (FileBox.FilesBoxWin) delete FileBox.FilesBoxWin;
+   if (FileBox.FilesBoxWin) FileBox.FilesBoxWin->DeleteLater();
 }
 
 void LBFilesChanged(String *S,int Select) {

@@ -52,12 +52,25 @@ CGraphContext::CGraphContext(int BitsPixel,void *PalBGR1024) {
      Clear=::Clear16;
      ClearSurf=::ClearSurf16;
      bar=::bar16;
+     InBar=::InBar16;
      line=::line16;
      cputpixel=::cputpixel16;
      rectmap=::rectmap16;
      rect=::rect16;
      PutSurf=::PutSurf16;
      PutMaskSurf=::PutMaskSurf16;
+	 PutSurfBlnd=::PutSurfBlnd16;
+     PutMaskSurfBlnd=::PutMaskSurfBlnd16;
+     PutSurfTrans=::PutSurfTrans16;
+     PutMaskSurfTrans=::PutMaskSurfTrans16;
+
+     ResizeViewSurf=::ResizeViewSurf16;
+     MaskResizeViewSurf=::MaskResizeViewSurf16;
+     TransResizeViewSurf=::TransResizeViewSurf16;
+     MaskTransResizeViewSurf=::MaskTransResizeViewSurf16;
+     BlndResizeViewSurf=::BlndResizeViewSurf16;
+     MaskBlndResizeViewSurf=::MaskBlndResizeViewSurf16;
+
      OutText=::OutText16;
      ViewOutTextMode=::ViewOutText16Mode;
      Line=::Line16;
@@ -67,12 +80,25 @@ CGraphContext::CGraphContext(int BitsPixel,void *PalBGR1024) {
      Clear=NULL;
      ClearSurf=NULL;
      bar=NULL;
+     InBar=NULL;
      line=NULL;
      cputpixel=NULL;
      rectmap=NULL;
      rect=NULL;
      PutSurf=NULL;
      PutMaskSurf=NULL;
+	 PutSurfBlnd=NULL;
+     PutMaskSurfBlnd=NULL;
+     PutSurfTrans=NULL;
+     PutMaskSurfTrans=NULL;
+
+     ResizeViewSurf=NULL;
+     MaskResizeViewSurf=NULL;
+     TransResizeViewSurf=NULL;
+     MaskTransResizeViewSurf=NULL;
+     BlndResizeViewSurf=NULL;
+     MaskBlndResizeViewSurf=NULL;
+
      OutText=NULL;
      Line=NULL;
      Poly=NULL;
