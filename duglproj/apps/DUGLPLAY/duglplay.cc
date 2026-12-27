@@ -406,7 +406,7 @@ char playTime[128];
 // events
 void OnMenuOpenVid(),OnMenuCloseVid(),OnMenuExit(),OnMenuFullScr(),
      OnMenuPauseCont(),OnMenuAbout();
-void OnMenuVSynch(),OnMenuSmoothFS(),OnMenuFSFps(),OnMenuFSTime();
+void OnMenuSettings(), OnMenuVSynch(),OnMenuSmoothFS(),OnMenuFSFps(),OnMenuFSTime();
 void OnMenuLoop(),OnMenuFrameDrop();
 void OnMenuInterpolateUV(), OnMenuFitScreen();
 
@@ -425,9 +425,9 @@ void OnSeekSliderChange(int val);
 // screen shot file name
 char *scrFileName="DUGLPLYR.BMP";
 // file filer string
-char *TSFBName[]={ "All supported Files",
+const char *TSFBName[]={ "All supported Files",
      "All Supported Video", "All Supported Audio", "All Files(*.*)" };
-char *TSFBMask[]={ "*.mpg|*.mpeg|*.m2v|*.m1v|*.mpe|*.mpv|*.dat|*.ogv|*.ogg|*.y4m|*.mp4|*.avi|*.mov|*.wmv|*.flv|*.webm|*.3gp|*.vob|*.jpg|*.jpeg|*.gif|*.bmp|*.png|*.oga|*.wav|*.mp3|*.mp2|*.aac|*.wma|*.m4a|*.flac",
+const char *TSFBMask[]={ "*.mpg|*.mpeg|*.m2v|*.m1v|*.mpe|*.mpv|*.dat|*.ogv|*.ogg|*.y4m|*.mp4|*.avi|*.mov|*.wmv|*.flv|*.webm|*.3gp|*.vob|*.jpg|*.jpeg|*.gif|*.bmp|*.png|*.oga|*.wav|*.mp3|*.mp2|*.aac|*.wma|*.m4a|*.flac",
      "*.mpg|*.mpeg|*.m2v|*.m1v|*.mpe|*.mpv|*.dat|*.ogv|*.ogg|*.y4m|*.mp4|*.avi|*.mov|*.wmv|*.flv|*.webm|*.3gp|*.vob", "*.ogg|*.oga|*.wav|*.mp3|*.mp2|*.aac|*.wma|*.m4a|*.flac", "*.*" };
 ListString LSMpgName(4,TSFBName),LSMpgMask(4,TSFBMask);
 
@@ -445,6 +445,7 @@ NodeMenu TNM[]= {
   { "Full screen  space+enter", 0,     NULL, 1, OnMenuFullScr } ,
   { "Pause/Continue space+tab", 0,     NULL, 1, OnMenuPauseCont } ,
   { "About",                    0,     NULL, 1, OnMenuAbout },
+  { "Settings",                 0,     NULL, 1, OnMenuSettings },
   { "Fit Screen          F11",  0,     NULL, 1, OnMenuFitScreen },
   { "Next Aspect Ratio   F12",  0,     NULL, 1, OnMsClickSwitchAspectRatio },
   { "Frame dropping      F10",  0,     NULL, 1, OnMenuFrameDrop },
@@ -600,6 +601,7 @@ int main (int argc, char ** argv) {
     WH = new WinHandler(screenX,screenY,16,0xF|(0x1F<<5));
     //---- Main Window
     MWDPlayer= new MainWin(0,0,screenX,screenY,sMainWinName.StrPtr,WH);
+    MWDPlayer->AllowMove = false;
     GphBVideo= new GraphBox(2,30+14,screenX-10,screenY-50,MWDPlayer,WH->m_GraphCtxt->WinGris);
     // set drawing handler
     GphBVideo->GraphBoxDraw=GphBDrawVideo;
@@ -1126,6 +1128,10 @@ void OnMenuAbout() {
     ShowAboutDialog(WH);
 }
 
+void OnMenuSettings() {
+    ShowConfigDialog(WH);
+}
+
 // GphBVideo events
 
 void GphBDrawVideo(GraphBox *) {
@@ -1337,8 +1343,6 @@ void OnSeekSliderChange(int val) {
             return;
    }
 }
-
-
 
 
 ///////////////////////////////////////

@@ -340,3 +340,112 @@ bool IsFileExist(const char *fname) {
        return true;
     return false;
 }
+
+// Config Dialog
+// dialog window / widgets
+typedef struct {
+    MainWin *MWConfig;
+    ContBox *FrameConfig;
+       Label *LabScreenRes;
+       ComBox *CmBScreenRes;
+    VtScrollBar *VtScrLScroll;
+    CocheBox *CheckBxWaitSynch;
+    CocheBox *CheckBxFullScrTime;
+    CocheBox *CheckBxFullScrFPS;
+
+    Button *BtOkAbout;
+    NodeWin *LastCurWinNode;
+} ConfigDlg;
+
+ConfigDlg myConfigDlg;
+bool bInitConfigDlg = true;
+// Util functions
+void ConfigDlgRefreshIn();
+void ConfigDlgRefreshOut();
+
+// events
+void BtOkConfigClick(), VtScrollChanged(int);
+
+// internal
+void InitConfigDlg(WinHandler *WH) {
+    bool bRes = true;
+    bzero(&myConfigDlg, sizeof(ConfigDlg));
+    myConfigDlg.MWConfig= new MainWin(screenX/2-280,screenY/2-190,560,400,"Settings",WH);
+    if (myConfigDlg.MWConfig != NULL) {
+
+        myConfigDlg.FrameConfig= new ContBox(5, 30, 530, 370, myConfigDlg.MWConfig, "");
+        if (myConfigDlg.FrameConfig != NULL) {
+            myConfigDlg.FrameConfig->SetShowContour(false);
+            myConfigDlg.LabScreenRes= new Label(10, 300, 200, 320, myConfigDlg.MWConfig,"Screen Resolution",AJ_DST,myConfigDlg.FrameConfig);
+            myConfigDlg.CmBScreenRes = new ComBox(210, 300, 200, 18, myConfigDlg.MWConfig, NULL, -1, myConfigDlg.FrameConfig);
+            myConfigDlg.CheckBxWaitSynch = new CocheBox(190, 298-22*1, 390, 298-22*0, myConfigDlg.MWConfig, myConfigDlg.FrameConfig, "Wait Vertical Synch", (char)SynchScreen);
+            myConfigDlg.CheckBxFullScrTime = new CocheBox(190, 298-22*2, 390, 298-22*1, myConfigDlg.MWConfig, myConfigDlg.FrameConfig, "Full Screen Time", (char)FullScrShowTime);
+            myConfigDlg.CheckBxFullScrFPS = new CocheBox(190, 298-22*3, 390, 298-22*2, myConfigDlg.MWConfig, myConfigDlg.FrameConfig, "Full Screen FPS", (char)FullScrShowFps);
+
+        }
+        myConfigDlg.VtScrLScroll = new VtScrollBar(535, 30, 370, myConfigDlg.MWConfig, 0, 1000);
+
+
+        myConfigDlg.BtOkAbout=new Button(115,3,275,25,myConfigDlg.MWConfig,"Ok",1,0);
+        if (myConfigDlg.FrameConfig == NULL || myConfigDlg.BtOkAbout == NULL) {
+            bRes = false;
+        }
+    } else {
+        bRes = false;
+    }
+    if (bRes) {
+        myConfigDlg.BtOkAbout->Click=BtOkConfigClick;
+        myConfigDlg.VtScrLScroll->Changed=VtScrollChanged;
+    } else {
+        bInitConfigDlg = true;
+        if (myConfigDlg.FrameConfig != NULL)
+            delete myConfigDlg.FrameConfig;
+        if (myConfigDlg.BtOkAbout != NULL)
+            delete myConfigDlg.BtOkAbout;
+        if (myConfigDlg.MWConfig != NULL)
+            delete myConfigDlg.MWConfig;
+        bzero(&myConfigDlg, sizeof(ConfigDlg));
+        MessageBox(WH,"Warning", "Failure to create Config Dialog!","Ok",NULL,NULL,NULL,NULL,NULL);
+    }
+}
+
+void ShowConfigDialog(WinHandler *WH) {
+    if (bInitConfigDlg) {
+        bInitConfigDlg = false;
+        InitConfigDlg(WH);
+    }
+    // init dialog successfull
+    if (!bInitConfigDlg) {
+        ConfigDlgRefreshIn();
+        myConfigDlg.LastCurWinNode=WH->CurWinNode;
+        myConfigDlg.MWConfig->Enable();
+    }
+}
+
+// Dialog Events implementation
+void BtOkConfigClick() {
+  ConfigDlgRefreshOut();
+  myConfigDlg.MWConfig->Hide();
+  myConfigDlg.LastCurWinNode->Item->Enable();
+}
+
+void VtScrollChanged(int newVal) {
+    int orgx = 0, orgy = 0;
+    myConfigDlg.FrameConfig->GetOrg(&orgx, &orgy);
+    myConfigDlg.FrameConfig->ChgOrg(orgx, newVal);
+    myConfigDlg.FrameConfig->Redraw();
+}
+
+// util functions
+
+void ConfigDlgRefreshIn() {
+    *myConfigDlg.CheckBxWaitSynch =  (char)SynchScreen;
+    *myConfigDlg.CheckBxFullScrTime = (char)FullScrShowTime;
+    *myConfigDlg.CheckBxFullScrFPS = (char)FullScrShowFps;
+}
+
+void ConfigDlgRefreshOut() {
+    SynchScreen = (bool)myConfigDlg.CheckBxWaitSynch->True;
+    FullScrShowTime = (bool)myConfigDlg.CheckBxFullScrTime->True;
+    FullScrShowFps = (bool)myConfigDlg.CheckBxFullScrFPS->True;
+}

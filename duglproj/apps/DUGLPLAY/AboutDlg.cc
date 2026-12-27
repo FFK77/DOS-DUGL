@@ -110,12 +110,12 @@ void InitAboutDlg(WinHandler *WH) {
         myAboutDlg.BtOkAbout->Click=BtOkAboutClick;
     } else {
         bInitAboutDlg = true;
-        if (myAboutDlg.MWAbout != NULL)
-            delete myAboutDlg.MWAbout;
         if (myAboutDlg.GphBAbout != NULL)
             delete myAboutDlg.GphBAbout;
         if (myAboutDlg.BtOkAbout != NULL)
             delete myAboutDlg.BtOkAbout;
+        if (myAboutDlg.MWAbout != NULL)
+            delete myAboutDlg.MWAbout;
         bzero(&myAboutDlg, sizeof(AboutDlg));
         MessageBox(WH,"Warning", "Failure to create About Dialog!","Ok",NULL,NULL,NULL,NULL,NULL);
     }

@@ -8,5 +8,6 @@ typedef struct {
 } ARatio;
 
 void LoadConfig();
+void ShowConfigDialog(WinHandler *WH);
 
 #endif // DCONFIG_H_INCLUDED
