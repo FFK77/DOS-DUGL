@@ -1,29 +1,29 @@
-%include "PARAM.MAC"
 
 ; GLOBAL Function****
 ; 8bpp
-GLOBAL  _PutPixel,_GetPixel,_line,_Line,_linemap,_LineMap,_DgSetCurSurf
-GLOBAL  _DgSetSrcSurf,_DgGetCurSurf,_Clear
+GLOBAL  _DgSetSrcSurf,_DgGetCurSurf,_DgSetCurSurf
 ;********************
-GLOBAL  _Poly, _RePoly,_PutSurf,_PutMaskSurf
 
 ; 16bpp
-GLOBAL  _PutPixel16,_GetPixel16, _ClearSurf16, _InBar16, _Bar16, _InBarBlnd16, _BarBlnd16
+GLOBAL  _ClearSurf16, _DgClear16
+GLOBAL  _DgPutPixel16,_DgGetPixel16, _InBar16, _Bar16, _InBarBlnd16, _BarBlnd16
 GLOBAL  _PutSurf16,_PutMaskSurf16,_PutSurfBlnd16,_PutMaskSurfBlnd16
 GLOBAL  _PutSurfTrans16,_PutMaskSurfTrans16
-GLOBAL  _SurfCopyBlnd16,_SurfMaskCopyBlnd16,_SurfCopyTrans16,_SurfMaskCopyTrans16
+GLOBAL  _SurfMaskCopyBlnd16,_SurfMaskCopyTrans16
 GLOBAL  _line16,_Line16,_linemap16,_LineMap16,_lineblnd16,_LineBlnd16
-GLOBAL  _linemapblnd16,_LineMapBlnd16,_Poly16, _RePoly16, _Clear16
+GLOBAL  _linemapblnd16,_LineMapBlnd16,_Poly16, _RePoly16
 GLOBAL  _ResizeViewSurf16,_MaskResizeViewSurf16,_BlndResizeViewSurf16,_MaskBlndResizeViewSurf16
 GLOBAL  _TransResizeViewSurf16,_MaskTransResizeViewSurf16
 GLOBAL  _OutTextBM16, _SetCurBMFont
 
 ; GLOBAL DATA
-GLOBAL  _CurViewVSurf, _CurSurf, _SrcSurf
-GLOBAL  _PtrTbColConv, _TbDegCol, _LastPolyStatus
+GLOBAL  _CurSurf, _SrcSurf
+GLOBAL  _LastPolyStatus
 GLOBAL  _CurDBMFONT
 GLOBAL  _vlfb,_ResH,_ResV,_MaxX,_MaxY,_MinX, _MinY, _OrgY, _OrgX, _SizeSurf
 GLOBAL  _OffVMem, _rlfb, _BitsPixel, _ScanLine, _Mask, _NegScanLine
+GLOBAL  _TPolyAdDeb,_TPolyAdFin,_TexXDeb,_TexXFin,_TexYDeb,_TexYFin,_PColDeb,_PColFin
+GLOBAL  SScanLine,Srlfb,SOrgX,SOrgY,SMaxX,SMaxY,SMinX,SMinY,SMask,SResH,SResV,Svlfb,SNegScanLine,SOffVMem,SBitsPixel,SSizeSurf
 
 ; intern global DATA
 ; _CurSurf
@@ -33,18 +33,15 @@ EXTERN  MaskB_RGB16, MaskG_RGB16, MaskR_RGB16, RGB16_PntNeg, Mask2B_RGB16, Mask2
 EXTERN  RGBDebMask_GGG, RGBDebMask_IGG, RGBDebMask_GIG, RGBDebMask_IIG, RGBDebMask_GGI, RGBDebMask_IGI, RGBDebMask_GII, RGBDebMask_III
 EXTERN  RGBFinMask_GGG, RGBFinMask_IGG, RGBFinMask_GIG, RGBFinMask_IIG, RGBFinMask_GGI, RGBFinMask_IGI, RGBFinMask_GII, RGBFinMask_III
 EXTERN  DgNanoSurf
-
+EXTERN  _CurViewVSurf, PtrTbDegCol, _TbDegCol
 
 ; EXTERN DATA
 
 SECTION .text
 [BITS 32]
 ALIGN 32
-
-%include "poly.asm"
-%include "hzline.asm"
-%include "fill.asm"
-%include "pts_line.asm"
+%include "GLOBAL.ASM"
+%include "GFXGLOB.ASM"
 %include "poly16.asm"
 %include "hzline16.asm"
 %include "pts16.asm"
@@ -60,7 +57,7 @@ _DgSetCurSurf:
 		PUSH	      ESI
 
 		MOV		ESI,[EBP+S1]
-		MOV		EAX,[ESI+_ResV-_CurSurf]
+		MOV		EAX,[ESI+DuglSurf.ResV]
 		CMP		EAX,MaxResV
 		JG		.Error
 		MOV		EDI,_CurSurf
@@ -103,298 +100,10 @@ _DgGetCurSurf:
 
 	MMX_RETURN
 
-; structure point { DWORD X, DWORD Y }
-_PutPixel:
-	ARG	PtrPoint, 4, col, 4
-
-		MOV		EDX,[EBP+PtrPoint]
-		MOV		CL,[EBP+col]
-		MOV		EAX,[EDX+4]
-		MOV		EDX,[EDX]
-		IMUL	      EAX,[_NegScanLine]
-		ADD		EAX,[_vlfb]
-		MOV		[EAX+EDX],CL
-    RETURN
-
-_GetPixel:
-	ARG	PtrGPoint, 4
-
-		MOV		EDX,[EBP+PtrGPoint]
-		MOV		ECX,[_NegScanLine]
-		IMUL	      ECX,[EDX+4]
-		XOR		EAX,EAX
-		MOV		EDX,[EDX]
-		;ADD		ECX,EDX
-		ADD		ECX,[_vlfb]
-		MOV		AL,[ECX+EDX]
-	RETURN
-
-_Clear:
-	ARG	clrcol, 4
-
-		PUSH		EDI
-		PUSH		ESI
-		PUSH		EBX
-
-		MOV		EAX,[EBP+clrcol]
-		MOV		AH,AL
-		MOV		ECX,EAX
-		MOV		ESI,[_SizeSurf]
-		BSWAP		EAX
-		MOV		EDI,[_rlfb]
-		MOV		AX,CX
-		@SolidHLine
-
-		POP		EBX
-		POP		ESI
-		POP		EDI
-
-    MMX_RETURN
-
-
-_RePoly:
-    ARG RePtrListPt, 4, ReSSurf, 4, ReTypePoly, 4, ReColPoly, 4
-
-            PUSH        ESI
-            PUSH        EBX
-            PUSH        EDI
-
-            ;CMP         [LastPolyStatus], BYTE 'N'
-            MOV         EAX,[EBP+ReTypePoly]
-            MOV		EBX,[EBP+ReColPoly]
-            ;JE			_Poly16.PasDrawPoly
-            TEST		EAX,POLY_FLAG_DBL_SIDED
-            JZ		SHORT .DblSideCheck ; not a double-sided RePoly16 ?
-.doRePoly:
-            AND         EAX,DEL_POLY_FLAG_DBL_SIDED
-            MOV         ECX,[EBP+ReSSurf]
-            MOV         [clr],EBX
-            MOV         [SSSurf],ECX
-            CMP         [_LastPolyStatus], BYTE 'I' ; last render IN ?
-            JNE		.ClipRepoly
-            JMP		[InFillPolyProc+EAX*4]
-.ClipRepoly:
-		JMP		[ClFillPolyProc+EAX*4]
-.DblSideCheck:
-		; if this is a reversed dbl_sided then skip repoly
-		CMP		DWORD [PPtrListPt], ReversedPtrListPt
-		JNE		SHORT .doRePoly
-		JMP		_Poly.PasDrawPoly
-
-;****************************************************************************
-; struct of PtrlistPt
-; 0‚		  DWORD : n count of PtrPoint
-; 1‚.. n‚  DWORD : PtrP1(X1,Y1,Z1,XT1,YT1)...PtrPn(Xn,Yn,Zn,XTn,YTn)
-;****************************************************************************
-; TypePoly POLY_SOLID				= 0	 FIELDS USED (X,Y)
-; TypePoly POLY_TEXT				= 1	 FIELDS USED (X,Y,XT,YT)
-; TypePoly POLY_MASK_TEXT			= 2	 FIELDS USED (X,Y,XT,YT)
-; TypePoly POLY_FLAT_DEG			= 3	 FIELDS USED (X,Y,DEG)
-; TypePoly POLY_DEG		    		= 4	 FIELDS USED (X,Y,DEG)
-; TypePoly POLY_FLAT_DEG_TEXT		= 5	 FIELDS USED (X,Y,XT,YT,DEG)
-; TypePoly POLY_MASK_FLAT_DEG_TEXT 	= 6	 FIELDS USED (X,Y,XT,YT,DEG)
-; TypePoly POLY_DEG_TEXT			= 7	 FIELDS USED (X,Y,XT,YT,DEG)
-; TypePoly POLY_MASK_DEG_TEXT		= 8	 FIELDS USED (X,Y,XT,YT,DEG)
-; TypePoly POLY_EFF_FDEG			= 9	 FIELDS USED (X,Y,XT,YT,DEG)
-; TypePoly POLY_EFF_DEG				= 10 FIELDS USED (X,Y,XT,YT,DEG)
-; TypePoly POLY_EFF_COLCONV			= 11 FIELDS USED (X,Y)
-;****************************************************************************
-; FLAGS :
-POLY_FLAG_DBL_SIDED	EQU	0x80000000
-DEL_POLY_FLAG_DBL_SIDED	EQU	0x7FFFFFFF
-
-;****************************************************************************
-ALIGN 8
-_Poly:
-	ARG	PtrListPt, 4, SSurf, 4, TypePoly, 4, ColPoly, 4
-
-		PUSH        ESI
-		PUSH        EBX
-		MOV		ESI,[EBP+PtrListPt]
-		PUSH        EDI
-
-		LODSD		; MOV EAX,[ESI];  ADD ESI,4
-            MOV         [_LastPolyStatus], BYTE 'N' ; default no render
-		MOV		[NbPPoly],EAX
-		MOV		ECX,[ESI+8]
-		MOV		EAX,[ESI]
-		MOV		EBX,[ESI+4]
-		MOVQ		mm0,[EAX] ; = XP1, YP1
-		MOVQ		mm1,[EBX] ; = XP2, YP2
-		MOVQ		mm2,[ECX] ; = XP3, YP3
-		MOVQ		mm3,mm0 ; = XP1, YP1
-		MOVQ		mm4,mm1 ; = XP2, YP2
-		MOVQ		[XP1],mm0 ; XP1, YP1
-
-;(XP2-XP1)*(YP3-YP2)-(XP3-XP2)*(YP2-YP1)
-; s'assure que les points suive le sens inverse de l'aiguille d'une montre
-.verifSens:
-		PSUBD		mm1,mm0 ; = (XP2-XP1) | (YP2 - YP1)
-		PSUBD		mm2,mm4 ; = (XP3-XP2) | (YP3 - YP2)
-		MOVD		EAX,mm1 ; = (XP2-XP1)
-		MOVD		EDX,mm2 ; = (XP3-XP2)
-		PSRLQ		mm1,32
-		PSRLQ		mm2,32
-		MOVD		EDI,mm1 ; = (YP2-YP1)
-		MOVD		EBX,mm2 ; = (YP3-YP2)
-		IMUL		EDI,EDX
-		IMUL		EAX,EBX
-		CMP		EAX,EDI
-
-		JL		.TstSiDblSide ; si <= 0 alors pas ok
-		JZ		.PasDrawPoly ; ignore poly if first 3 points aligned
-
-;****************
-.DrawPoly:
-		; Sauvegarde les parametre et libere EBP
-		MOV		EAX,[EBP+TypePoly]
-		MOV		EBX,[EBP+ColPoly]
-		AND     	EAX,DEL_POLY_FLAG_DBL_SIDED16
-		MOV		ECX,[EBP+SSurf]
-		MOV		[PType],EAX
-		MOV		[clr],EBX
-		MOV		[PPtrListPt],ESI
-		MOV		EDI,[NbPPoly]
-		MOV		[SSSurf],ECX
-;-new born determination--------------
-		MOV		EBP,EDI
-		MOVQ		mm1,mm3 ; init min = XP1 | YP1
-		MOVQ		mm2,mm3 ; init max = XP1 | YP1
-		DEC		EBP ; = [NbPPoly] - 1
-		DEC		EDI ; " "
-.PBoucMnMxXY:
-		MOV		EAX,[ESI+EBP*4] ; = XN, YN
-		MOVQ		mm0,[EAX] ; = XN, YN
-		MOVQ		mm3,mm1 ; = min (x|y)
-		MOVQ		mm4,mm2 ; = max (x|y)
-		PCMPGTD	mm3,mm0 ; mm3 = min(x|y) > (xn|yn)
-		PCMPGTD	mm4,mm0 ; mm4 = max(x|y) > (xn|yn)
-		MOVQ		mm5,mm3 ;
-		MOVQ		mm6,mm4 ;
-		PAND		mm3,mm0 ; mm3 = ((xn|yn) < min(x|y)) ? (xn|yn) : (0|0)
-		PANDN		mm4,mm0 ; mm4 = ((xn|yn) > max(x|y)) ? (xn|yn) : (0|0)
-		PANDN		mm5,mm1 ; mm5 = ((xn|yn) > min(x|y)) ? min (x|y) : (0|0)
-		PAND		mm6,mm2 ; mm6 = ((xn|yn) < max(x|y)) ? max (x|y) : (0|0)
-		MOVQ		mm1,mm3
-		MOVQ		mm2,mm4
-		DEC		EBP
-		POR		mm1,mm5
-		POR		mm2,mm6
-		JNZ		.PBoucMnMxXY
-
-		MOVD		EAX,mm2 ; maxx
-		MOVD		ECX,mm1 ; minx
-		PSRLQ		mm2,32
-		PSRLQ		mm1,32
-		MOVD		EBX,mm2 ; maxy
-		MOVD		EDX,mm1 ; miny
-
-; poly clipper ? dans l'ecran ? hors de l'ecran ?
-; poly clipper ?
-		CMP		EAX,[_MaxX]
-		JG		.PolyClip
-		CMP		EBX,[_MaxY]
-		JG		.PolyClip
-		CMP		ECX,[_MinX]
-		JL		.PolyClip
-		CMP		EDX,[_MinY]
-		JL		.PolyClip
-
-; trace Poly non Clipper  **************************************************
-		;JMP		.PolyClip
-
-		MOV		ECX,[_OrgY]	 ; calcule DebYPoly, FinYPoly
-		MOV		EAX,[ESI+EDI*4]
-		ADD		EDX,ECX
-		ADD		EBX,ECX
-		MOV		[DebYPoly],EDX
-		MOV		[FinYPoly],EBX
-; calcule les bornes horizontal du poly
-		MOV		EDX,EDI	; EDX compteur de point = NbPPoly-1
-		MOV 		ECX,[EAX]
-		MOV 		EBP,[EAX+4]
-		MOV		[XP2],ECX
-		MOV		[YP2],EBP
-		@InCalculerContour
-		MOV		EAX,[PType]
-            MOV         [_LastPolyStatus], BYTE 'I'; In render
-		JMP		[InFillPolyProc+EAX*4]
-		;JMP			.PasDrawPoly
-.PolyClip:
-; hors de l'ecran ? alors fin
-		CMP		EAX,[_MinX]
-		JL		.PasDrawPoly
-		CMP		EBX,[_MinY]
-		JL		.PasDrawPoly
-		CMP		ECX,[_MaxX]
-		JG		.PasDrawPoly
-		CMP		EDX,[_MaxY]
-		JG		.PasDrawPoly
-
-; trace Poly Clipper  ******************************************************
-		MOV		EAX,[_MaxY]	; determine DebYPoly, FinYPoly
-		MOV		ECX,[_MinY]
-		CMP		EBX,EAX
-		JL		.PasSupMxY
-		MOV		EBX,EAX
-.PasSupMxY:
-		CMP		EDX,ECX
-		JG		.PasInfMnY
-		MOV		EDX,ECX
-.PasInfMnY:
-		MOV		EBP,[_OrgY]	  ; Ajuste [DebYPoly],[FinYPoly]
-		MOV		EAX,[ESI+EDI*4]
-		ADD		EDX,EBP
-		ADD		EBX,EBP
-		MOV		[DebYPoly],EDX
-		MOV		[FinYPoly],EBX
-		MOV		EDX,EDI ; ; EDX compteur de point = NbPPoly-1
-		MOV 		ECX,[EAX]
-		MOV 		EBP,[EAX+4]
-		MOV		[XP2],ECX
-		MOV		[YP2],EBP
-		MOVD		mm4,ECX
-		MOVD		mm5,EBP		; sauvegarde xp2,yp2
-		@ClipCalculerContour
-
-		CMP		DWORD [DebYPoly],BYTE (-1)
-		MOV		EAX,[PType]
-		JE		.PasDrawPoly
-            MOV         [_LastPolyStatus], BYTE 'C' ; Clip render
-		JMP		[ClFillPolyProc+EAX*4]
-.PasDrawPoly:
-
-		POP         EDI
-		POP         EBX
-            POP         ESI
-
-	MMX_RETURN
-
-.TstSiDblSide:
-		TEST		BYTE [EBP+TypePoly+3],POLY_FLAG_DBL_SIDED >> 24
-		MOV			ECX,[NbPPoly]
-		JZ			.PasDrawPoly
-		; swap all points except P1 !
-		MOV         EAX,[ESI]
-		MOV         EDX,ReversedPtrListPt
-		DEC         ECX
-		MOV         [EDX],EAX
-
-		LEA         EDI,[ESI+ECX*4]
-		LEA         EBX,[EDX+4] ; P1 already copied
-		MOV         ESI,EDX ; update [PPtrListPt] In ESI
-.BcSwapPts:
-		MOV         EAX,[EDI]
-		MOV         [EBX],EAX
-		SUB         EDI,BYTE 4
-		DEC         ECX
-		LEA         EBX,[EBX+4]
-		JNZ         SHORT .BcSwapPts
-		JMP         .DrawPoly
 
 
 ; structure point { DWORD X, DWORD Y }
-_PutPixel16:
+_DgPutPixel16:
 	ARG	PtrPoint16, 4, col16, 4
 
 		MOV		EAX,[EBP+PtrPoint16]
@@ -406,7 +115,7 @@ _PutPixel16:
 		MOV		[EDX+ECX*2],AX
 	RETURN
 
-_GetPixel16:
+_DgGetPixel16:
 	ARG	PtrGPoint16, 4
 
 		MOV		EDX,[EBP+PtrGPoint16]
@@ -418,7 +127,7 @@ _GetPixel16:
 		MOV		AX,[ECX+EDX*2]
     RETURN
 
-_Clear16:
+_DgClear16:
 	ARG	clrcol16, 4
 
 		MOVD		mm7,EDI
@@ -1682,7 +1391,7 @@ _Poly16:
     MMX_RETURN
 
 .TstSiDblSide:
-		TEST		BYTE [EBP+TypePoly+3],POLY_FLAG_DBL_SIDED16 >> 24
+		TEST		BYTE [EBP+TypePoly16+3],POLY_FLAG_DBL_SIDED16 >> 24
 		MOV		ECX,[NbPPoly]
 		JZ		.PasDrawPoly
 		; swap all points except P1 !
@@ -1748,48 +1457,47 @@ XP2					RESD   1
 YP2					RESD   1
 XP3					RESD   1
 YP3					RESD   1
-Plus				RESD   1
+Plus				      RESD   1
 clr					RESD   1;-----------------------
 XT1					RESD   1
 YT1					RESD   1
 XT2					RESD   1
 YT2					RESD   1
-Col1				RESD   1
-Col2				RESD   1
+Col1				      RESD   1
+Col2				      RESD   1
 revCol				RESD   1
-_CurViewVSurf		RESD   1;-----------------------
-PutSurfMaxX     	RESD   1
-PutSurfMaxY     	RESD   1
-PutSurfMinX     	RESD   1
-PutSurfMinY     	RESD   1
+PutSurfMaxX     	            RESD   1;-----------------------
+PutSurfMaxY     	            RESD   1
+PutSurfMinX     	            RESD   1
+PutSurfMinY     	            RESD   1
 NbPPoly				RESD   1
-DebYPoly			RESD   1
-FinYPoly			RESD   1
-PType				RESD   1;-----------------------
-PType2				RESD   1
-PPtrListPt			RESD   1
+DebYPoly			      RESD   1
+FinYPoly			      RESD   1
+PType				      RESD   1
+PType2				RESD   1;-----------------------
+PPtrListPt			      RESD   1
 SSSurf				RESD   1
-PntPlusX			RESD   1
-PntPlusY			RESD   1
-PlusX				RESD   1
-PlusY				RESD   1
-Plus2				RESD   1;-----------------------
-Temp				RESD   2
-QMulSrcBlend		RESD   2
-QMulDstBlend		RESD   2
-PlusCol				RESD   1
-PtrTbDegCol			RESD   1;-----------------------
+PntPlusX			      RESD   1
+PntPlusY			      RESD   1
+PlusX				      RESD   1
+PlusY				      RESD   1
+Plus2				      RESD   1
+Temp2                         RESD   2;-----------------------
+Temp				      RESD   2
+QMulSrcBlend		      RESD   2
+QMulDstBlend		      RESD   2
+PlusCol				RESD   1;-----------------------
+
 
 ; used by Poly and Poly16
-_TbDegCol			RESB	256*64
-_TPolyAdDeb			RESD	MaxResV
-_TPolyAdFin			RESD	MaxResV
-_TexXDeb 			RESD	MaxResV
-_TexXFin 			RESD	MaxResV
-_TexYDeb 			RESD	MaxResV
-_TexYFin 			RESD	MaxResV
-_PColDeb 			RESD	MaxResV
-_PColFin 			RESD	MaxResV
+_TPolyAdDeb			      RESD	MaxResV
+_TPolyAdFin			      RESD	MaxResV
+_TexXDeb 			      RESD	MaxResV
+_TexXFin 			      RESD	MaxResV
+_TexYDeb 			      RESD	MaxResV
+_TexYFin 			      RESD	MaxResV
+_PColDeb 			      RESD	MaxResV
+_PColFin 			      RESD	MaxResV
 
 ; bitmap fonts data
 _CurDBMFONT:
@@ -1823,25 +1531,14 @@ HzLinesCount		RESD	1
 HzLineLength		RESD	1
 HzLineDstAddr		RESD	1
 HzPntInit			RESD	1
-HzLineLengthCount	RESD	1
-yPntAcc             RESD	1
+HzLineLengthCount	      RESD	1
+yPntAcc                 RESD	1
 ClipHStartAddr		RESD	1
-_PtrTbColConv		RESD	1
-_LastPolyStatus 	RESD  	1
-ChPlus				RESD	1
+_LastPolyStatus 	      RESD 	1
+ChPlus			RESD	1
 
 SECTION .data   ALIGN=32
 
-;* 8bpp poly proc****
-InFillPolyProc:
-					DD	InFillSOLID,InFillTEXT,InFillMASK_TEXT,InFillFLAT_DEG,InFillDEG
-					DD	InFillFLAT_DEG_TEXT,InFillMASK_FLAT_DEG_TEXT
-					DD	InFillDEG_TEXT,InFillMASK_DEG_TEXT,InFillEFF_FDEG
-					DD	InFillEFF_DEG,InFillEFF_COLCONV
-ClFillPolyProc:		DD	ClipFillSOLID,ClipFillTEXT,ClipFillMASK_TEXT,ClipFillFLAT_DEG,ClipFillDEG
-					DD	ClipFillFLAT_DEG_TEXT,ClipFillMASK_FLAT_DEG_TEXT
-					DD	ClipFillDEG_TEXT,ClipFillMASK_DEG_TEXT
-					DD	ClipFillEFF_FDEG,ClipFillEFF_DEG,ClipFillEFF_COLCONV
 
 ;* 16bpp poly proc****
 InFillPolyProc16:

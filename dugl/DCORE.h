@@ -183,9 +183,10 @@ void SurfMaskCopyTrans16(DgSurf *S16Dst, DgSurf *S16Src,int trans);
 
 #define RGB16(r,g,b) (((b)>>3)|(((g)>>2)<<5)|(((r)>>3)<<11))
 
-void PutPixel16(void *Point,int col);
-int GetPixel16(void *Point);
-void Clear16(int clrcol);  // clear the entire surface, ignoring the view
+void DgClear16(int clrcol);  // clear the entire surface, ignoring the view
+void ClearSurf16(int clrcol);	// Clear the current Surf view with clrcol
+void DgPutPixel16(void *Point,int col);
+int DgGetPixel16(void *Point);
 void Line16(void *Point1,void *Point2,int col);
 void LineMap16(void *Point1,void *Point2,int col,unsigned int Map);
 void LineBlnd16(void *Point1,void *Point2,int col);
@@ -215,7 +216,6 @@ void RePoly16(void *ListPt, DgSurf *SS, unsigned int TypePoly, int ColPoly);
 // REPOLY16 provided for convenience as RePoly16 handle only drawn polygones with status 'C' or 'I' to avoid useless calls
 #define REPOLY16(ListPt, SS, TypePoly, ColPoly) if (LastPolyStatus!='N') RePoly16(ListPt, SS, TypePoly, ColPoly);
 
-void ClearSurf16(int clrcol);	// Clear the current Surf view with clrcol
 void line16(int X1,int Y1,int X2,int Y2,int LgCol);
 void linemap16(int X1,int Y1,int X2,int Y2,int LgCol,unsigned int Map);
 void lineblnd16(int X1,int Y1,int X2,int Y2,int LgCol);

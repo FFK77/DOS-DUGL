@@ -4,32 +4,10 @@ DegMask		EQU		0x3f
     JMP _Poly.PasDrawPoly
 %endmacro
 
+; ****** DUMMY
+dummyFill:
+      @FILLRET
 
-; param ESI: source DgSurf, EDI: Dest DgSurf
-; use mm0, ... , mm7
-; return no : surf copied
-%macro	CopySurf	0
-		OR		ESI,ESI
-		JZ		%%NoCopySurf
-		MOVQ		mm0,[ESI]
-		MOVQ		mm1,[ESI+32]
-		MOVQ		mm2,[ESI+8]
-		MOVQ		mm3,[ESI+40]
-		MOVQ		mm4,[ESI+16]
-		MOVQ		[EDI],mm0
-		MOVQ		mm5,[ESI+48]
-		MOVQ		[EDI+32],mm1
-		MOVQ		mm6,[ESI+24]
-		MOVQ		[EDI+8],mm2
-		MOVQ		mm7,[ESI+56]
-
-		MOVQ		[EDI+40],mm3
-		MOVQ		[EDI+16],mm4
-		MOVQ		[EDI+48],mm5
-		MOVQ		[EDI+24],mm6
-		MOVQ		[EDI+56],mm7
-%%NoCopySurf:
-%endmacro
 
 ;******* POLYTYPE = SOLID
 ALIGN 8

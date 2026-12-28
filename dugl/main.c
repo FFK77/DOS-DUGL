@@ -664,25 +664,25 @@ void rectmapblnd16(int x1,int y1,int x2,int y2,int rcol,unsigned int rmap) {
 void putpixel16(int X,int Y,int pcol) { // utilise PutPixel
 	int P[2];
 	P[0]=X; P[1]=Y;
-	PutPixel16(&P,pcol);
+	DgPutPixel16(&P,pcol);
 }
 
 void cputpixel16(int X,int Y,int pcol) { // avec clip
 	int P[2];
 	if (X>CurSurf.MaxX || X<CurSurf.MinX || Y>CurSurf.MaxY || Y<CurSurf.MinY) return;
 	P[0]=X; P[1]=Y;
-	PutPixel16(&P,pcol);
+	DgPutPixel16(&P,pcol);
 }
 
 int getpixel16(int X,int Y) { // utilise GetPixel
 	int P[2];
 	P[0]=X; P[1]=Y;
-	return GetPixel16(&P);
+	return DgGetPixel16(&P);
 }
 
 int cgetpixel16(int X,int Y) { // avec clip
 	int P[2];
 	if (X>CurSurf.MaxX || X<CurSurf.MinX || Y>CurSurf.MaxY || Y<CurSurf.MinY) return 0;
 	P[0]=X; P[1]=Y;
-	return GetPixel16(&P);
+	return DgGetPixel16(&P);
 }

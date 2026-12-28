@@ -1,4 +1,4 @@
-%include "PARAM.MAC"
+%include "GLOBAL.ASM"
 
 ; GLOBAL Function
 GLOBAL  _DetectCPUID,_ExecCPUID,_EnableMTRR

@@ -1,4 +1,4 @@
-%include "PARAM.MAC"
+%include "GLOBAL.ASM"
 
 ; GLOBAL Function****
 ; 8bpp

@@ -3,9 +3,9 @@
 %endmacro
 
 ; ****** DUMMY
+ALIGN 8
 dummyFill16:
       @FILLRET16
-
 
 ;******* POLYTYPE = SOLID
 ALIGN 8
@@ -244,7 +244,7 @@ InFillMASK_TEXT16:
 
 ALIGN 8
 ClipFillMASK_TEXT16:
-                @ClipCalcTextCnt
+        @ClipCalcTextCnt
 		MOV		ESI,[SSSurf] ; sauvegarde la surf Source
 		MOV		EDI,_SrcSurf
 

@@ -386,6 +386,7 @@ _PutMaskSurf16:
 		MOV         EAX,[EBP+MXPSN16]  ; EAX = PutMaxX / without clipping
 		MOV         EBX,[EBP+MYPSN16]  ; EBX = PutMaxY / without clipping
 		MOV			ESI,[PType] ; restore PType
+
 		ComputeFullViewSrcSurfPutCoords
 
 		CMP			EAX,[PutSurfMaxX]
@@ -1007,102 +1008,6 @@ _PutSurfBlnd16:
 		JMP			.IBcPutSurf
 
 
-ALIGN 16
-_SurfCopyBlnd16:
-	ARG	PDstSrfB, 4, PSrcSrfB, 4, SCBCol, 4
-		PUSH		EDI
-		PUSH	    ESI
-		PUSH		EBX
-
-; prepare col blending
-		MOV			EAX,[EBP+SCBCol] ;
-		MOV			EBX,EAX ;
-		MOV			ECX,EAX ;
-		MOV			EDX,EAX ;
-		AND			EBX,[QBlue16Mask] ; EBX = Bclr16 | Bclr16
-		SHR			EAX,24
-		AND			ECX,[QGreen16Mask] ; ECX = Gclr16 | Gclr16
-		AND			AL,BlendMask ; remove any ineeded bits
-		AND			EDX,[QRed16Mask] ; EDX = Rclr16 | Rclr16
-		XOR			AL,BlendMask ; 31-blendsrc
-		MOV			DI,AX
-		SHL			EDI,16
-		OR			DI,AX
-		XOR			AL,BlendMask ; 31-blendsrc
-		INC			AL
-		SHR			DX,5 ; right shift red 5bits
-		IMUL		BX,AX
-		IMUL		CX,AX
-		IMUL		DX,AX
-		MOVD		mm3,EBX
-		MOVD		mm4,ECX
-		MOVD		mm5,EDX
-		PUNPCKLWD	mm3,mm3
-		PUNPCKLWD	mm4,mm4
-		PUNPCKLWD	mm5,mm5
-		PUNPCKLDQ	mm3,mm3
-		PUNPCKLDQ	mm4,mm4
-		MOVD		mm7,EDI
-		PUNPCKLDQ	mm5,mm5
-		PUNPCKLDQ	mm7,mm7
-
-		MOV			ESI,[EBP+PSrcSrfB]
-		MOV			EDI,[EBP+PDstSrfB]
-		MOV			EBX,[ESI+_SizeSurf-_CurSurf]
-
-		MOV			EDI,[EDI+_rlfb-_CurSurf]
-		SHR			EBX,1
-		MOV			ESI,[ESI+_rlfb-_CurSurf]
-
-.BcStBAv:
-		TEST		EDI,6  		; dword aligned ?
-		JZ			.FPasStBAv
-		MOV			AX,[ESI]
-		DEC			EBX
-		MOVD		mm0,EAX
-		MOVD		mm1,EAX
-		MOVD		mm2,EAX
-		@SolidBlndQ
-		MOVD		EAX,mm0
-		LEA			ESI,[ESI+2]
-		STOSW
-		JZ			.FinSurfCopy
-		JMP			SHORT .BcStBAv
-.FPasStBAv:
-		MOV			ECX,EBX
-		SHR			ECX,2
-		JZ			.StBAp
-;ALIGN 4
-.StoMMX:
-		MOVQ		mm0,[ESI]
-		MOVQ		mm1,[ESI]
-		MOVQ		mm2,[ESI]
-		@SolidBlndQ
-		DEC			ECX
-		MOVQ		[EDI],mm0
-		LEA			ESI,[ESI+8]
-		LEA			EDI,[EDI+8]
-		JNZ			.StoMMX
-.StBAp:
-		AND			EBX,BYTE 3
-		JZ			.FinSurfCopy
-.BcStBAp:
-		MOV			AX,[ESI]
-		DEC			EBX
-		MOVD		mm0,EAX
-		MOVD		mm1,EAX
-		MOVD		mm2,EAX
-		@SolidBlndQ
-		MOVD		EAX,mm0
-		LEA			ESI,[ESI+2]
-		STOSW
-		JNZ			.BcStBAp
-.FinSurfCopy:
-
-		POP		EBX
-		POP		ESI
-		POP		EDI
-	MMX_RETURN
 
 ; =======================================
 ; Put a MASKED Surf blended with a color
@@ -2016,100 +1921,6 @@ _PutSurfTrans16:
 		LEA			ESI,[ESI+EDX*2] ; jump to the end
 		MOV			[Plus],EAX
 		JMP			.IBcPutSurf
-
-
-
-ALIGN 16
-_SurfCopyTrans16:
-	ARG	PDstSrfT, 4, PSrcSrfT, 4, SCTrans, 4
-		PUSH		EDI
-		PUSH		ESI
-		PUSH		EBX
-
-; prepare col blending
-		MOV			EAX,[EBP+SCTrans] ;
-		AND			EAX,BYTE BlendMask
-		JZ			.FinSurfCopy
-		MOV			EDX,EAX ;
-		INC			EAX
-
-		XOR			DL,BlendMask ; 31-blendsrc
-		MOVD		mm7,EAX
-		MOVD		mm6,EDX
-		PUNPCKLWD	mm7,mm7
-		PUNPCKLWD	mm6,mm6
-		PUNPCKLDQ	mm7,mm7
-		PUNPCKLDQ	mm6,mm6
-
-		MOV			ESI,[EBP+PSrcSrfT]
-		MOV			EDI,[EBP+PDstSrfT]
-		MOV			EBX,[ESI+_SizeSurf-_CurSurf]
-
-		MOV			EDI,[EDI+_rlfb-_CurSurf]
-		SHR			EBX,1
-		MOV			ESI,[ESI+_rlfb-_CurSurf]
-
-.BcStBAv:
-		TEST		EDI,6  		; qword aligned ?
-		JZ			.FPasStBAv
-		MOV			AX,[ESI]
-		MOV			DX,[EDI]
-		DEC			EBX
-		MOVD		mm0,EAX
-		MOVD		mm3,EDX
-		MOVQ		mm1,mm0
-		MOVQ		mm4,mm3
-		MOVQ		mm2,mm0
-		MOVQ		mm5,mm3
-		@TransBlndQ
-		MOVD		EAX,mm0
-		LEA			ESI,[ESI+2]
-		STOSW
-		JZ			.FinSurfCopy
-		JMP			.BcStBAv
-.FPasStBAv:
-		MOV			ECX,EBX
-		SHR			ECX,2
-		JZ			.StBAp
-;ALIGN 4
-.StoMMX:
-		MOVQ		mm0,[ESI]
-		MOVQ		mm3,[EDI]
-		MOVQ		mm1,mm0
-		MOVQ		mm4,mm3
-		MOVQ		mm2,mm0
-		MOVQ		mm5,mm3
-		@TransBlndQ
-		DEC			ECX
-		MOVQ		[EDI],mm0
-		LEA			ESI,[ESI+8]
-		LEA			EDI,[EDI+8]
-		JNZ			.StoMMX
-.StBAp:
-		AND			EBX,BYTE 3
-		JZ			.FinSurfCopy
-.BcStBAp:
-		MOV			AX,[ESI]
-		MOV			DX,[EDI]
-		DEC			EBX
-		MOVD		mm0,EAX
-		MOVD		mm3,EDX
-		MOVQ		mm1,mm0
-		MOVQ		mm4,mm3
-		MOVQ		mm2,mm0
-		MOVQ		mm5,mm3
-		@TransBlndQ
-		MOVD		EAX,mm0
-		LEA			ESI,[ESI+2]
-		STOSW
-		JNZ			.BcStBAp
-.PasStBAp:
-.FinSurfCopy:
-
-		POP			EBX
-		POP			ESI
-		POP			EDI
-	MMX_RETURN
 
 ; -------------------------------
 ; Put a Masked Transparent Surf

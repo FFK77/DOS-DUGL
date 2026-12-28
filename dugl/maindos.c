@@ -260,12 +260,12 @@ int DgInit() {
 		ViewSurf=ProtectViewSurf;
 		ViewSurfWaitVR=ProtectViewSurfWaitVR;
 		SetWindowVBE=ProtectSetWindowVBE;
-	} else {
+	} //else {
 		SetPalette=RealSetPalette;
 		ViewSurf=RealViewSurf;
 		ViewSurfWaitVR=RealViewSurfWaitVR;
 		SetWindowVBE=RealSetWindowVBE;
-	}
+	//}
 	//if (VesaHiVers>=3) ViewSurf=RealViewSurfSched;
 	EnableVesaMTRR();
 	return 1;
@@ -333,7 +333,6 @@ int InitVesaMode(int ResHz, int ResVt, char BitsPixel, int NbPage)
 
 			if (!AllocInitVSurf())
 				return 0;
-
 			// init VESA mode
 			bzero(&r,sizeof(__dpmi_regs));
 			r.x.ax = 0x4f02;
@@ -348,7 +347,6 @@ int InitVesaMode(int ResHz, int ResVt, char BitsPixel, int NbPage)
 			}
 			curModeVideo=true;
 
-			DgSetCurSurf(&VSurf[0]);
 			ViewSurf(0);
 
 			// Get DAC Palette format

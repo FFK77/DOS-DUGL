@@ -1,4 +1,4 @@
- %include "PARAM.MAC"
+ %include "GLOBAL.ASM"
 
 ; Multi thread safe functions
 

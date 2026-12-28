@@ -1,4 +1,4 @@
-%include "param.mac"
+%include "GLOBAL.ASM"
 
 ; GLOBAL Function*************************************************************
 ;*** IPX

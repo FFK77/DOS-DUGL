@@ -73,13 +73,20 @@
 			<Option compile="0" />
 			<Option link="0" />
 		</Unit>
+		<Unit filename="GFXGLOB.ASM">
+			<Option compile="0" />
+			<Option link="0" />
+		</Unit>
+		<Unit filename="GLOBAL.ASM">
+			<Option compile="0" />
+			<Option link="0" />
+		</Unit>
 		<Unit filename="HZLINE.ASM">
 			<Option compile="0" />
 			<Option link="0" />
 		</Unit>
 		<Unit filename="KEYBOARD.ASM" />
 		<Unit filename="MOUSE.ASM" />
-		<Unit filename="PARAM.MAC" />
 		<Unit filename="PTS_LINE.ASM">
 			<Option compile="0" />
 			<Option link="0" />
@@ -110,6 +117,7 @@
 		</Unit>
 		<Unit filename="graph.asm" />
 		<Unit filename="graphM.asm" />
+		<Unit filename="graph_C2.asm" />
 		<Unit filename="hzline16.asm">
 			<Option compile="0" />
 			<Option link="0" />

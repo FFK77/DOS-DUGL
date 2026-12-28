@@ -1,4 +1,4 @@
-%include "param.mac"
+%include "GLOBAL.ASM"
 
 ; GLOBAL Function****
 GLOBAL	_InRLE,_OutRLE,_SizeOutRLE,_InLZW
