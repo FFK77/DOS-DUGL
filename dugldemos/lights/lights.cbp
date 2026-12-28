@@ -39,6 +39,7 @@
 		</Compiler>
 		<Linker>
 			<Add library="dugl" />
+			<Add library="gthreads" />
 		</Linker>
 		<Unit filename="lights.cc" />
 		<Extensions>
