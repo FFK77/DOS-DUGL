@@ -49,12 +49,12 @@ CGraphContext::CGraphContext(int BitsPixel,void *PalBGR1024) {
      Poly=::Poly;
      break;
    case 16 :
-     Clear=::Clear16;
+     Clear=::DgClear16;
      ClearSurf=::ClearSurf16;
      bar=::bar16;
      InBar=::InBar16;
      line=::line16;
-     cputpixel=::cputpixel16;
+     cputpixel=::DgCPutPixel16;
      rectmap=::rectmap16;
      rect=::rect16;
      PutSurf=::PutSurf16;
