@@ -185,8 +185,14 @@ void SurfMaskCopyTrans16(DgSurf *S16Dst, DgSurf *S16Src,int trans);
 
 void DgClear16(int clrcol);  // clear the entire surface, ignoring the view
 void ClearSurf16(int clrcol);	// Clear the current Surf view with clrcol
-void DgPutPixel16(void *Point,int col);
-int DgGetPixel16(void *Point);
+// PutPixel
+void DgPutPixel16(int x, int y, int col);
+// View port clipped PutPixel
+void DgCPutPixel16(int x, int y, int col);
+// Get Pixel
+unsigned int DgGetPixel16(int x, int y);
+// View port clipped GetPixel, return 0xFFFFFFFF if clipped, else the pixel on the low word
+unsigned int DgCGetPixel16(int x, int y);
 void Line16(void *Point1,void *Point2,int col);
 void LineMap16(void *Point1,void *Point2,int col,unsigned int Map);
 void LineBlnd16(void *Point1,void *Point2,int col);
@@ -220,12 +226,6 @@ void line16(int X1,int Y1,int X2,int Y2,int LgCol);
 void linemap16(int X1,int Y1,int X2,int Y2,int LgCol,unsigned int Map);
 void lineblnd16(int X1,int Y1,int X2,int Y2,int LgCol);
 void linemapblnd16(int X1,int Y1,int X2,int Y2,int LgCol,unsigned int Map);
-void putpixel16(int X,int Y,int pcol);	// use PutPixel
-void cputpixel16(int X,int Y,int pcol); // clipped
-int  getpixel16(int X,int Y);	// use GetPixel
-int  cgetpixel16(int X,int Y); // clipped
-void cputpixelblnd16(int X,int Y,int pcol); // clipped
-void CPutPixelBlnd16(void *Pt1,int pcol); // clipped
 
 void InBar16(int minx,int miny,int maxx, int maxy,int bcol);
 void Bar16(void *Pt1,void *Pt2,int bcol);

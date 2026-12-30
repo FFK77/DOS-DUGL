@@ -6,7 +6,7 @@ GLOBAL  _DgSetSrcSurf,_DgGetCurSurf,_DgSetCurSurf
 
 ; 16bpp
 GLOBAL  _ClearSurf16, _DgClear16
-GLOBAL  _DgPutPixel16,_DgGetPixel16, _InBar16, _Bar16, _InBarBlnd16, _BarBlnd16
+GLOBAL  _DgPutPixel16,_DgGetPixel16,_DgCPutPixel16,_DgCGetPixel16, _InBar16, _Bar16, _InBarBlnd16, _BarBlnd16
 GLOBAL  _PutSurf16,_PutMaskSurf16,_PutSurfBlnd16,_PutMaskSurfBlnd16
 GLOBAL  _PutSurfTrans16,_PutMaskSurfTrans16
 GLOBAL  _SurfMaskCopyBlnd16,_SurfMaskCopyTrans16
@@ -125,6 +125,50 @@ _DgGetPixel16:
 		MOV		EDX,[EDX]
 		ADD		ECX,[_vlfb]
 		MOV		AX,[ECX+EDX*2]
+    RETURN
+
+_DgCPutPixel16:
+    ARG CPPX, 4, CPPY, 4, CPPCOL16, 4
+
+            MOV         EDX,[EBP+CPPY]
+            MOV         ECX,[EBP+CPPX]
+            CMP         EDX,[_MaxY]
+            JG          SHORT .Clip
+            CMP         ECX,[_MaxX]
+            JG          SHORT .Clip
+            CMP         EDX,[_MinY]
+            JL          SHORT .Clip
+            CMP         ECX,[_MinX]
+            JL          SHORT .Clip
+
+            IMUL        EDX,[_NegScanLine]
+            MOV         EAX,[EBP+CPPCOL16]
+            ADD         EDX,[_vlfb]
+            MOV         [EDX+ECX*2],AX
+.Clip:
+
+    RETURN
+
+_DgCGetPixel16:
+    ARG CGPPX, 4, CGPPY, 4
+
+            MOV         EDX,[EBP+CGPPY]
+            MOV         ECX,[EBP+CGPPX]
+            MOV         EAX,0xFFFFFFFF
+            CMP         EDX,[_MaxY]
+            JG          SHORT .Clip
+            CMP         ECX,[_MaxX]
+            JG          SHORT .Clip
+            CMP         EDX,[_MinY]
+            JL          SHORT .Clip
+            CMP         ECX,[_MinX]
+            JL          SHORT .Clip
+
+            IMUL        EDX,[_NegScanLine]
+            ADD         EDX,[_vlfb]
+            MOVZX       EAX,WORD [EDX+ECX*2]
+.Clip:
+
     RETURN
 
 _DgClear16:

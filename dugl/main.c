@@ -554,44 +554,6 @@ bool DgGetNextDisplayMode(int *width, int *height, int *bpp, int *refreshRate) {
 // 16 bpp helper function
 // -----------------------
 
-/*void line16(int X1,int Y1,int X2,int Y2,int LgCol) {
-	int P[4];
-	P[0]=X1; P[1]=Y1;
-	P[2]=X2; P[3]=Y2;
-	Line16(&P[0],&P[2],LgCol);
-}
-
-void linemap16(int X1,int Y1,int X2,int Y2,int LgCol,unsigned int Map) {
-	int P[4];
-	P[0]=X1; P[1]=Y1;
-	P[2]=X2; P[3]=Y2;
-	LineMap16(&P[0],&P[2],LgCol,Map);
-}
-
-void lineblnd16(int X1,int Y1,int X2,int Y2,int LgCol) {
-	int P[4];
- 	P[0]=X1; P[1]=Y1;
- 	P[2]=X2; P[3]=Y2;
-	LineBlnd16(&P[0],&P[2],LgCol);
-}
-
-void linemapblnd16(int X1,int Y1,int X2,int Y2,int LgCol,unsigned int Map) {
-	int P[4];
- 	P[0]=X1; P[1]=Y1;
- 	P[2]=X2; P[3]=Y2;
-	LineMapBlnd16(&P[0],&P[2],LgCol,Map);
-}*/
-
-void cputpixelblnd16(int X,int Y,int pcol) {
-	int Pt[2];
-	Pt[0]=X; Pt[0]=Y;
-	LineBlnd16(Pt,Pt,pcol);
-}
-
-void CPutPixelBlnd16(void *Pt1,int pcol) {
-	LineBlnd16(Pt1,Pt1,pcol);
-}
-
 void bar16(int x1,int y1,int x2,int y2,int bcol) {
 	if (x1==x2 || y1==y2) {
 	  line16(x1,y1,x2,y2,bcol);
@@ -658,31 +620,4 @@ void rectmapblnd16(int x1,int y1,int x2,int y2,int rcol,unsigned int rmap) {
         linemapblnd16(x1,y1-1,x1,y2+1,rcol,rmap);
         linemapblnd16(x2,y1-1,x2,y2+1,rcol,rmap);
       }
-}
-
-
-void putpixel16(int X,int Y,int pcol) { // utilise PutPixel
-	int P[2];
-	P[0]=X; P[1]=Y;
-	DgPutPixel16(&P,pcol);
-}
-
-void cputpixel16(int X,int Y,int pcol) { // avec clip
-	int P[2];
-	if (X>CurSurf.MaxX || X<CurSurf.MinX || Y>CurSurf.MaxY || Y<CurSurf.MinY) return;
-	P[0]=X; P[1]=Y;
-	DgPutPixel16(&P,pcol);
-}
-
-int getpixel16(int X,int Y) { // utilise GetPixel
-	int P[2];
-	P[0]=X; P[1]=Y;
-	return DgGetPixel16(&P);
-}
-
-int cgetpixel16(int X,int Y) { // avec clip
-	int P[2];
-	if (X>CurSurf.MaxX || X<CurSurf.MinX || Y>CurSurf.MaxY || Y<CurSurf.MinY) return 0;
-	P[0]=X; P[1]=Y;
-	return DgGetPixel16(&P);
 }

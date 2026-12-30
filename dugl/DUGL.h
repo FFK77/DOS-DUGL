@@ -39,5 +39,6 @@
 #include "DIMAGE.H"
 #include "DIPX.H"
 #include "DSTR.h"
+#include "DCORES.h"
 
 #endif // #ifndef DUGL_H

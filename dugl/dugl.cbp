@@ -118,6 +118,8 @@
 		<Unit filename="graph.asm" />
 		<Unit filename="graphM.asm" />
 		<Unit filename="graph_C2.asm" />
+		<Unit filename="graph_C3.asm" />
+		<Unit filename="graph_C4.asm" />
 		<Unit filename="hzline16.asm">
 			<Option compile="0" />
 			<Option link="0" />
