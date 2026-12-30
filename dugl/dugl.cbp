@@ -52,6 +52,7 @@
 		<Unit filename="DBMFONT.h" />
 		<Unit filename="DCONTAIN.h" />
 		<Unit filename="DCORE.h" />
+		<Unit filename="DCORES.h" />
 		<Unit filename="DDOSCORE.H" />
 		<Unit filename="DERRS.h" />
 		<Unit filename="DFONT.ASM" />
@@ -108,6 +109,9 @@
 			<Option compilerVar="CC" />
 		</Unit>
 		<Unit filename="containc.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="coresc.c">
 			<Option compilerVar="CC" />
 		</Unit>
 		<Unit filename="cpuid.asm" />
