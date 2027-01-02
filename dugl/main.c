@@ -18,6 +18,10 @@ bool dgEnableFullScreen = false;
 int dgLastErrID = 0;
 DgWindowResizeCallBack dgWindowResizeCallBack = NULL;
 DgWindowResizeCallBack dgWindowPreResizeCallBack = NULL;
+unsigned char DgWindowFocused = 0;
+unsigned char DgWindowFocusLost = 0;
+unsigned char DgWindowRequestClose = 0;
+unsigned char DgWindowResized = 0;
 
 ///////////////////////------------------------------
 
@@ -30,108 +34,33 @@ int DgInitMainWindowX(const char *, int ResHz, int ResVt, char BitsPixel, int , 
     if ((BitsPixel != 16 && BitsPixel != 8) || ResHz < 1 || ResVt < 1)
         return 0;
 
-/*    int posX = SDL_WINDOWPOS_UNDEFINED;
-    int posY = SDL_WINDOWPOS_UNDEFINED;
-    Uint32 FlagCreate = 0;
-
-    // Main windows already initialized ?
-    if (DgWindow != NULL)
-        return 0;
-
     if (BitsPixel != 16 || ResHz <= 1 || ResVt <= 1)
         return 0;
-    if (PosX >= 0) posX = PosX;
-    if (PosY >= 0) posY = PosY;
 
-    FlagCreate |= SDL_WINDOW_SHOWN;
-    if (Borderless)
-        FlagCreate |= SDL_WINDOW_BORDERLESS;
-    if (ResizeWin)
-        FlagCreate |= SDL_WINDOW_RESIZABLE;
-
-    if (SDL_GetCurrentDisplayMode(0, &orgDispMode) != 0) {
-        dgLastErrID = DG_ERSS_FAIL_QUERY_DISPLAY_MODE;
-        return 0;
-    }
-
-    DgWindow = SDL_CreateWindow(title, posX, posY, ResHz, ResVt, FlagCreate);
-    if (DgWindow == NULL) {
+    if (!InitVesaMode(ResHz, ResVt,16,1)) {
         dgLastErrID = DG_ERSS_WINDOW_CREATION_FAIL;
         return 0;
     }
-    surfaceW = SDL_GetWindowSurface(DgWindow);
-    if (surfaceW == NULL) {
-        dgLastErrID = DG_ERSS_WINDOW_SURFACE_CREATION_FAIL;
-        return 0;
-    }
 
-    // VSync
-    vsyncRenderer = SDL_CreateSoftwareRenderer(surfaceW);
-    if (vsyncRenderer != NULL) {
-        SDL_RenderSetVSync(vsyncRenderer, 1);
-        vsyncTexture = SDL_CreateTexture(vsyncRenderer, surfaceW->format->format, SDL_TEXTUREACCESS_STREAMING, 1, 1);
-        if (vsyncTexture == NULL) {
-            SDL_DestroyRenderer(vsyncRenderer);
-            vsyncRenderer = NULL;
-        }
-    }
+    idxVisibleVSurf = 0;
+    ViewSurf(0);
 
-    if (!CreateSurf(&RendSurf, ResHz, ResVt, 16))
-        return 0;
 
-    // create the render Surface 16bpp
-    surf16bpp = SDL_CreateRGBSurfaceWithFormatFrom((void*)(RendSurf->rlfb), ResHz, ResVt, 16, ResHz*2, SDL_PIXELFORMAT_RGB565);
-    if (surf16bpp == NULL) {
+    if (!CreateSurf(&RendSurf, ResHz, ResVt, 16)) {
         dgLastErrID = DG_ERSS_FAIL_CREATE_SYSTEM_RGB_SURF;
         return 0;
     }
+    DgSetCurSurf(RendSurf);
+    DgClear16(0);
+
     if (enableDoubleBuff) {
-        if (!CreateSurf(&RendFrontSurf, ResHz, ResVt, 16))
-            return 0;
-
-        surfFront16bpp = SDL_CreateRGBSurfaceWithFormatFrom((void*)(RendFrontSurf->rlfb), ResHz, ResVt, 16, ResHz*2, SDL_PIXELFORMAT_RGB565);
-        if (surfFront16bpp == NULL) {
-            dgLastErrID = DG_ERSS_FAIL_CREATE_SYSTEM_RGB_SURF;
-            return 0;
-        }
+        enableDoubleBuff = false;
+        DgSetEnabledDoubleBuff(true);
     }
 
-    dgEnableFullScreen = false;
-    if (FullScreen) {
-        DgToggleFullScreen(true);
-    }
+    dgEnableFullScreen = true;
+    DgUpdateWindow();
 
-    if (MsScanEvents == 1) {
-        if (LockDMutex(mutexEvents) == 0) {
-            MsZ = 0;
-            ClearMsEvntsStack();
-            EnableMsEvntsStack();
-            MsScanEvents = 1;
-            if (DgWindow != NULL) {
-                if (DgWindow == SDL_GetMouseFocus()) {
-                    MsInWindow = 1;
-                    SDL_ShowCursor(SDL_DISABLE);
-                } else {
-                    MsInWindow = 0;
-                    SDL_ShowCursor(SDL_ENABLE);
-                }
-                DgView defaultMsView;
-                GetSurfView(RendSurf, &defaultMsView);
-                SetMouseRView(&defaultMsView);
-                if (MsInWindow == 1) {
-                    SDL_GetMouseState(&MsX, &MsY);
-                    iSetMousePos(MsX, MsY);
-                    iPushMsEvent(MS_EVNT_MOUSE_MOVE);
-                }
-            }
-            UnlockDMutex(mutexEvents);
-        }
-    }
-    dgWindowResizeCallBack = NULL;
-    dgWindowPreResizeCallBack = NULL;
-    dgResizeWinMutex = NULL;
-    dgRequestResizeWinMutex = NULL;
-*/
     return 1;
 }
 
@@ -219,11 +148,20 @@ void DgCheckEvents() {
 }
 
 // dummy
-void DgSetWindowIcone(DgSurf) {
+void DgSetWindowIcone(DgSurf*) {
 }
 
 void DgUpdateWindow() {
-    SurfCopy(&VSurf[0], RendSurf);
+    if (!enableDoubleBuff) {
+        SurfCopy(&VSurf[0], RendSurf);
+    } else {
+        idxVisibleVSurf=(idxVisibleVSurf == 1) ? 0 : 1;
+        SurfCopy(&VSurf[idxVisibleVSurf], RendSurf);
+        DgSurf *tempSwap = RendFrontSurf;
+        RendFrontSurf = RendSurf;
+        RendSurf = tempSwap;
+        ViewSurf(idxVisibleVSurf);
+    }
 }
 
 //////////////////////-------------------------------

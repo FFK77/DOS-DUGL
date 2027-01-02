@@ -25,7 +25,7 @@ unsigned char       Col15To8bpp[256*128];
 // *************
 unsigned char		CurPalette[1024];
 int			        WindowControlPMI=0,ViewAddressPMI=0,SetPalPMI=0;
-int			        CurModeVtFreq=0,NbVDgSurf=0,NbDgfxModes=0;
+int			        CurModeVtFreq=0,NbVDgSurf=0,NbDgfxModes=0,idxVisibleVSurf=0;
 long 				vsurfStartAddr = 0;
 long 				vsurfEndAddr = 0;
 unsigned int 		addr;
@@ -39,7 +39,7 @@ unsigned int		AddMPIO,
                     MAPAddMPIO,
                     EnableMPIO;
 
-DgSurf			    *VSurf=0;
+DgSurf			    *VSurf=NULL;
 ModeInfo		    *TbDgfxModes = NULL;
 ModeInfo		    *CurDgfxMode = NULL;
 __dpmi_meminfo	    dpinf;
@@ -298,7 +298,7 @@ bool AllocInitVSurf() {
 		VSurf[j].BitsPixel= CurDgfxMode->BitsPixel;
 		VSurf[j].ScanLine= CurDgfxMode->scanlineBytes;
 		VSurf[j].NegScanLine = -CurDgfxMode->scanlineBytes;
-		cvlfb+= CurDgfxMode->screenBytes;
+		cvlfb+= (CurDgfxMode->scanlineBytes * CurDgfxMode->ResVt);
 	}
 	vsurfStartAddr = (long)VSurf;
 	vsurfEndAddr = (long)(&(((char*)&VSurf[NbVDgSurf-1])[sizeof(DgSurf)]));
@@ -316,7 +316,7 @@ int InitVesaMode(int ResHz, int ResVt, char BitsPixel, int NbPage)
  	for (i=0;i<NbDgfxModes;i++) {
 
 		if ( TbDgfxModes[i].ResHz==ResHz &&   TbDgfxModes[i].ResVt==ResVt && TbDgfxModes[i].BitsPixel==BitsPixel &&
-			((TbDgfxModes[i].VModeFlag&VMODE_LFB > 0)  || (TbDgfxModes[i].VModeFlag&VMODE_BANKED > 0)) ) {
+			(((TbDgfxModes[i].VModeFlag&VMODE_LFB) > 0)  || ((TbDgfxModes[i].VModeFlag&VMODE_BANKED) > 0)) ) {
 			// forced banked but no banked in this mode ?
 			if (forceBankedVESA && ((TbDgfxModes[i].VModeFlag&VMODE_BANKED) == 0))
 				continue;
@@ -360,28 +360,39 @@ int InitVesaMode(int ResHz, int ResVt, char BitsPixel, int NbPage)
 }
 
 void DgSetEnabledDoubleBuff(bool dblBuffEnabled) {
-    bool reallocVSurf = false;
+    // no DgInitMainWindow called yet ? just set the boolean
+    if (RendSurf == NULL) {
+		enableDoubleBuff = dblBuffEnabled;
+		return;
+    }
     if (enableDoubleBuff && !dblBuffEnabled) { // disable
+    	// copy current content to video page 0 if required
+    	if (idxVisibleVSurf != 0)
+			SurfCopy(&VSurf[0], RendFrontSurf);
         // destroy not required data
         if (RendFrontSurf != NULL && RendFrontSurf->rlfb != 0) {
             DestroySurf(RendFrontSurf);
             memset(RendFrontSurf, 0, sizeof(DgSurf));
             RendFrontSurf = NULL;
         }
-        reallocVSurf = true;
         enableDoubleBuff = false;
         NbVDgSurf = 1;
-    } else if (!enableDoubleBuff && dblBuffEnabled) { // enable
-        if (!CreateSurf(&RendFrontSurf, RendSurf->ResH, RendSurf->ResV, RendSurf->BitsPixel))
-            return; // failed to enable double buff
-        reallocVSurf = true;
-        enableDoubleBuff = true;
-        NbVDgSurf = 1;
-    }
-    if (reallocVSurf)
 		AllocInitVSurf();
+		if (idxVisibleVSurf != 0) {
+			idxVisibleVSurf = 0;
+			ViewSurf(0);
+		}
+    } else if (!enableDoubleBuff && dblBuffEnabled) { // enable
+		RendFrontSurf = RendSurf; // RendSurf is the current visible DgSurf
+        NbVDgSurf = 2;
+        if (!AllocInitVSurf() || CreateSurf(&RendSurf, RendFrontSurf->ResH, RendFrontSurf->ResV, RendFrontSurf->BitsPixel)==0) {
+			RendSurf = RendFrontSurf; // RendSurf is the current visible DgSurf
+			RendFrontSurf = NULL;
+            return; // failed to enable double buff
+        }
+        enableDoubleBuff = true;
+    }
 }
-
 
 bool DgGetEnabledDoubleBuff() {
     return enableDoubleBuff;
@@ -393,8 +404,9 @@ void SurfCopy(DgSurf *Sdst, DgSurf *Ssrc) {
 		return;
 	}
 	// copy from Video Surf not allowed
-	if ((long)Ssrc >= vsurfStartAddr && (long)Ssrc < vsurfEndAddr)
+	if ((long)Ssrc >= vsurfStartAddr && (long)Ssrc < vsurfEndAddr) {
 		return;
+	}
 	// check if it's a VSurf Pointer
 	if ((long)Sdst >= vsurfStartAddr && (long)Sdst < vsurfEndAddr) {
 		int idxVSurf = ((long)(Sdst) - vsurfStartAddr) / (long)(sizeof(DgSurf));
@@ -407,7 +419,7 @@ void SurfCopy(DgSurf *Sdst, DgSurf *Ssrc) {
 				int lfbVGAAddr = Sdst->rlfb;
 				int lfbSrcAddr = Ssrc->rlfb;
 				for (int i=0; i < Ssrc->ResV; i++) {
-					DgMemCpy(lfbVGAAddr, lfbSrcAddr, Ssrc->ScanLine);
+					DgMemCpy((void*)lfbVGAAddr, (void*)lfbSrcAddr, Ssrc->ScanLine);
 					lfbVGAAddr += CurDgfxMode->scanlineBytes;
 					lfbSrcAddr += Ssrc->ScanLine;
 				}
@@ -423,9 +435,11 @@ void SurfCopy(DgSurf *Sdst, DgSurf *Ssrc) {
 					// handle not aligned Video page if VSurf Index is more than 0
 					if (idxVSurf > 0) {
 						winPos = VSurf[idxVSurf].rlfb / vgaSizeCopy;
-						int FirstChunkSize = vgaSizeCopy - (VSurf[idxVSurf].rlfb % vgaSizeCopy);
+						int FirstChunkSize = vgaSizeCopy - (VSurf[idxVSurf].rlfb % vgaSizeCopy) ;
+						if (FirstChunkSize > remainBytes)
+							FirstChunkSize = remainBytes;
 						SetWindowVBE(CurDgfxMode->WinID, winPos);
-						DgMemCpy(vgaAddr+(VSurf[idxVSurf].rlfb % vgaSizeCopy), srcAddr, FirstChunkSize);
+						DgMemCpy((void*)(vgaAddr+(VSurf[idxVSurf].rlfb % vgaSizeCopy)), (void*)(srcAddr), FirstChunkSize);
 						srcAddr += FirstChunkSize;
 						remainBytes -= FirstChunkSize;
 						winPos++;
@@ -433,11 +447,11 @@ void SurfCopy(DgSurf *Sdst, DgSurf *Ssrc) {
 					while (remainBytes > 0) {
 						SetWindowVBE(CurDgfxMode->WinID, winPos);
 						if (remainBytes >= vgaSizeCopy) {
-							DgMemCpy(vgaAddr, srcAddr, vgaSizeCopy);
+							DgMemCpy((void*)vgaAddr, (void*)srcAddr, vgaSizeCopy);
 							srcAddr += vgaSizeCopy;
 							remainBytes -= vgaSizeCopy;
 						} else {
-							DgMemCpy(vgaAddr, srcAddr, remainBytes);
+							DgMemCpy((void*)vgaAddr, (void*)srcAddr, remainBytes);
 							remainBytes = 0;
 						}
 						winPos ++;
@@ -489,6 +503,19 @@ void DgQuit() {
    __dpmi_free_physical_address_mapping(&dpinf);
    ShiftPal=0;
    DestroyDWorkers();
+   // if timer installed uninstall it
+   if (DgTimerFreq > 0) {
+		DgUninstallTimer();
+   }
+   if (RendSurf!=NULL && RendSurf->rlfb != 0) {
+		DestroySurf(RendSurf);
+		RendSurf = NULL;
+   }
+   if (RendFrontSurf!=NULL && RendFrontSurf->rlfb != 0) {
+		DestroySurf(RendFrontSurf);
+		RendFrontSurf = NULL;
+   }
+
    TextMode();
 }
 
@@ -512,12 +539,12 @@ void InitVesaPMI() {
            _go32_dpmi_lock_data( VesaPMI, r.x.cx);
 		dosmemget(((unsigned int)(r.x.es)<<4)+(unsigned int)(r.x.di),
 		  (unsigned int)(r.x.cx), VesaPMI);
-	    WindowControlPMI=VesaPMI+((unsigned short*)(VesaPMI))[0];
-	    ViewAddressPMI=VesaPMI+((unsigned short*)(VesaPMI))[1];
+	    WindowControlPMI=(int)(VesaPMI+((unsigned short*)(VesaPMI))[0]);
+	    ViewAddressPMI=(int)(VesaPMI+((unsigned short*)(VesaPMI))[1]);
 	    SizeVesaPMI=r.x.cx;
-	    SetPalPMI=VesaPMI+((unsigned short*)(VesaPMI))[2];
+	    SetPalPMI=(int)(VesaPMI+((unsigned short*)(VesaPMI))[2]);
 	    // scan for io ports
-	    PortMem=VesaPMI+((unsigned short*)(VesaPMI))[3];
+	    PortMem=(unsigned short)(VesaPMI+((unsigned short*)(VesaPMI))[3]);
 
 	    // jump over io ports
 	    for (i=0;;i++) {
@@ -616,7 +643,8 @@ int DetectMMX() {
 void TextMode()
 {	if (curModeVideo) {
 		free(VSurf);
-		VSurf=CurModeVtFreq=0;
+		VSurf=NULL;
+		CurModeVtFreq=0;
 		curModeVideo = false;
 	}
 	asm ("	mov	$0x3,%eax \n"

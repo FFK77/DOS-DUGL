@@ -65,6 +65,9 @@ typedef struct
 // transf.asm
 extern int TrImgResHz,TrImgResVt;
 extern void *TrBuffImgSrc, *TrBuffImgDst, *TrBuffImgSrcPal;
+extern int idxVisibleVSurf;
+extern bool enableDoubleBuff;
+extern DgSurf *VSurf;
 
 #ifdef __cplusplus
    extern "C" {

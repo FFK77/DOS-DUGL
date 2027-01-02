@@ -266,9 +266,9 @@ void DestroyDWorker(unsigned int dworkerID) {
         pthread_join(*threadsDWorker[idx], NULL);
         while(killsDWorker[idx]) {
             if (DgTimerFreq<500)
-                DgDelay(4);
+                DgDelayMs(4);
             else
-                DgDelay(2);
+                DgDelayMs(2);
         }
 
         pthread_detach(*threadsDWorker[idx]);

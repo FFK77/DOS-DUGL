@@ -67,6 +67,11 @@ extern DgSurf DgNanoSurf; // One Pixel 16bpp DgSurf (WxH) (1x1) black/RGB16(0,0,
 extern char LastPolyStatus; // Warning ReadOnly! used internally by (Poly16, RePoly16) / (Poly, RePoly)
                             // Last Rendered Poly Status: ='N' not rendered, ='C' clipped, ='I' In rendererd
 
+extern unsigned char DgWindowFocused; // set to 1 if MainWindow get Focused, 0 else
+extern unsigned char DgWindowFocusLost; // set to 1 if MainWindow lose Focus, 0 else
+extern unsigned char DgWindowRequestClose; // set to 1 if MainWindow receive close request, 0 else. it's up to user to reset its value to 0 once set to 1
+extern unsigned char DgWindowResized; // set to 1 if MainWindow has been resized, (user window resize, or toggle full screen event...). it's up to user to reset its value to 0 once set to 1
+
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -125,6 +130,14 @@ bool DgIsFullScreen();
 // Set/Get Preferred full screen resolution, refresh rate, set 0 DgWindow res, and current display refresh
 void DgSetPreferredFullScreenMode(int width, int height, int refreshRate);
 void DgGetPreferredFullScreenMode(int *width, int *height, int *refreshRate);
+// Set/Get Double buffers or screen swap when DgUpdateWindow is called
+void DgSetEnabledDoubleBuff(bool dblBuffEnabled);
+bool DgGetEnabledDoubleBuff();
+// Check events
+void DgCheckEvents();
+// set window icone
+void DgSetWindowIcone(DgSurf *S);
+
 
 // Universal 8bpp 16bpp Surf Manipulation Functions
 // ------------------------------------------------
